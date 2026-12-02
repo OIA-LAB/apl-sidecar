@@ -93,3 +93,17 @@ def test_unsupported_copy_exists_in_both_languages():
     assert js.count("verdictUnsupportedSub:") == 2
     assert "此瀏覽器不支援" in js
     assert js.count("apl verify") >= 2
+
+
+def test_probe_failure_and_signature_result_are_pinned():
+    body = _squash(_function(_js(), "verifyReceipt"))
+    gate = _squash('if (!(await ed25519Supported())) return { state: "unsupported" };')
+    assert gate in body, \
+        "a failed capability probe must return the unsupported state"
+    result = _squash('return ok ? { state: "ok" } : '
+                     '{ state: "fail", reason: "Ed25519 signature invalid" };')
+    assert result in body, \
+        "the verify result must decide ok versus fail"
+    ok_returns = re.findall(r'return[^;]*state: "ok"[^;]*;', body)
+    assert len(ok_returns) == 1, \
+        "the ok state may only be returned from the signature-result ternary"
