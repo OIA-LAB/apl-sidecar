@@ -20,6 +20,10 @@ const I18N = {
     verdictOkSub: "Recomputed the canonical hash and checked the Ed25519 " +
                   "signature with WebCrypto — locally, just now.",
     verdictFail: "✗ Verification failed: receipt was modified or signature is invalid.",
+    verdictUnsupported: "This browser does not support Ed25519 verification.",
+    verdictUnsupportedSub: "No pass or fail is shown here for either button. " +
+      "Verify on your own machine instead: pip install apl-sidecar, then run " +
+      "apl verify on the receipt file.",
     tamperNote: " — this copy differs from the real receipt by one number.",
     ofOriginal: p => `<b>${p}</b> of the original`,
     sees: (name, p) => `${name} sees <b>${p}</b>`,
@@ -84,6 +88,9 @@ const I18N = {
     verdictOk: "✓ 簽章驗證通過。收據鏈有效。",
     verdictOkSub: "剛剛在本機用 WebCrypto 重算 canonical hash 並驗 Ed25519 簽章。",
     verdictFail: "✗ 驗證失敗：收據已被修改或簽章無效。",
+    verdictUnsupported: "此瀏覽器不支援 Ed25519 驗證。",
+    verdictUnsupportedSub: "兩顆按鈕在這裡都不顯示通過或失敗。請改在自己的電腦上驗證：" +
+      "pip install apl-sidecar，再對收據檔執行 apl verify。",
     tamperNote: "——這份副本與真收據只差一個數字。",
     ofOriginal: p => `原文的 <b>${p}</b>`,
     sees: (name, p) => `${name} 看到 <b>${p}</b>`,
@@ -175,28 +182,75 @@ function pemToBytes(pem) {
   const b64 = pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
   return Uint8Array.from(atob(b64), c => c.charCodeAt(0));
 }
+/* Ed25519 capability probe. Runs on every click and reads neither the receipt
+ * nor the key, so a browser without Ed25519 shows the same card for the real
+ * receipt and for the tampered copy. generateKey is the gate; the sign/verify
+ * round trip also catches engines that expose the algorithm name but cannot
+ * complete an operation. */
+async function ed25519Supported() {
+  try {
+    if (!globalThis.crypto || !crypto.subtle) return false;
+    const pair = await crypto.subtle.generateKey(
+      { name: "Ed25519" }, false, ["sign", "verify"]);
+    const probe = new TextEncoder().encode("apl-capability-probe");
+    const sig = await crypto.subtle.sign({ name: "Ed25519" }, pair.privateKey, probe);
+    return await crypto.subtle.verify({ name: "Ed25519" }, pair.publicKey, sig, probe);
+  } catch (e) {
+    return false;
+  }
+}
+
+const KEY_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
+
+/* Verification state machine; both buttons take this one path. Returns
+ *   { state: "unsupported" }        probe failed, or importKey / verify threw
+ *   { state: "key-error", detail }  the public key file could not be loaded
+ *   { state: "fail", reason }       hash mismatch or invalid signature
+ *   { state: "ok" }
+ * Order: 1 capability -> 2 public key -> 3 hash -> 4 signature. */
 async function verifyReceipt(receipt) {
+  // 1. capability
+  if (!(await ed25519Supported())) return { state: "unsupported" };
+  // 2. public key: load the file, then import it
+  let keyBytes;
+  try {
+    if (!KEY_ID_RE.test(String(receipt.signing_key_id)))
+      throw new Error("signing_key_id is malformed");
+    keyBytes = pemToBytes(await ftext("spec/" + receipt.signing_key_id + ".pem"));
+  } catch (e) {
+    return { state: "key-error", detail: String(e).slice(0, 120) };
+  }
+  let key;
+  try {
+    key = await crypto.subtle.importKey("spki", keyBytes,
+      { name: "Ed25519" }, false, ["verify"]);
+  } catch (e) {
+    return { state: "unsupported" };
+  }
+  // 3. hash
   const body = {};
   for (const k of Object.keys(receipt))
     if (k !== "receipt_hash" && k !== "signature") body[k] = receipt[k];
   const recomputed = await sha256hex(canonical(body));
   if (recomputed !== receipt.receipt_hash)
-    return { ok: false, reason: "receipt_hash mismatch (content was modified)" };
+    return { state: "fail", reason: "receipt_hash mismatch (content was modified)" };
+  // 4. signature
   if (!receipt.signature || receipt.signature.alg !== "Ed25519")
-    return { ok: false, reason: "missing or non-Ed25519 signature" };
-  let key;
+    return { state: "fail", reason: "missing or non-Ed25519 signature" };
+  let sig;
   try {
-    const pem = await ftext("spec/" + receipt.signing_key_id + ".pem");
-    key = await crypto.subtle.importKey("spki", pemToBytes(pem),
-      { name: "Ed25519" }, false, ["verify"]);
+    sig = Uint8Array.from(atob(receipt.signature.value), c => c.charCodeAt(0));
   } catch (e) {
-    return { ok: false, reason: "public key unavailable or Ed25519 " +
-             "unsupported in this browser -- use: apl verify" };
+    return { state: "fail", reason: "signature is not valid base64" };
   }
-  const sig = Uint8Array.from(atob(receipt.signature.value), c => c.charCodeAt(0));
-  const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, sig,
-    new TextEncoder().encode(receipt.receipt_hash));
-  return ok ? { ok: true } : { ok: false, reason: "Ed25519 signature invalid" };
+  let ok;
+  try {
+    ok = await crypto.subtle.verify({ name: "Ed25519" }, key, sig,
+      new TextEncoder().encode(receipt.receipt_hash));
+  } catch (e) {
+    return { state: "unsupported" };
+  }
+  return ok ? { state: "ok" } : { state: "fail", reason: "Ed25519 signature invalid" };
 }
 
 /* ------------------- sensitive-token highlighting ------------------- */
@@ -305,13 +359,31 @@ async function runMock() {
   $("#c-rehydrate").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
+let VERIFY_SEQ = 0;
+
 async function showVerdict(receipt, tampered) {
+  const seq = ++VERIFY_SEQ;
   const card = $("#verdict-card");
   card.hidden = false;
   card.className = "verdict-card";
   card.textContent = T.verifying;
-  const res = await verifyReceipt(receipt);
-  if (res.ok) {
+  let res;
+  try {
+    res = await verifyReceipt(receipt);
+  } catch (e) {
+    res = { state: "key-error", detail: String(e).slice(0, 120) };
+  }
+  if (seq !== VERIFY_SEQ) return;  // a newer click owns the card
+  if (res.state === "key-error") {
+    card.hidden = true;
+    card.className = "verdict-card";
+    card.textContent = "";
+    showErrorBanner(res.detail);
+  } else if (res.state === "unsupported") {
+    card.className = "verdict-card unsupported";
+    card.innerHTML = esc(T.verdictUnsupported) +
+      "<small>" + esc(T.verdictUnsupportedSub) + "</small>";
+  } else if (res.state === "ok") {
     card.className = "verdict-card ok";
     card.innerHTML = T.verdictOk + "<small>" + T.verdictOkSub + "</small>";
   } else {

@@ -85,6 +85,8 @@ button.danger { background:#fff; border:2px solid var(--bad); color:var(--bad); 
                    border:2px solid var(--ok); }
 .verdict-card.fail { background:var(--badbg); color:var(--bad);
                      border:2px solid var(--bad); }
+.verdict-card.unsupported { background:#fff4d6; color:#7a4b00;
+                            border:2px solid #b7791f; }
 .verdict-card small { display:block; font-weight:400; font-size:12.5px;
                       margin-top:6px; color:inherit; }
 .hint { color:var(--mut); font-size:12.5px; }
