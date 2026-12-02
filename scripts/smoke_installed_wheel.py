@@ -148,6 +148,26 @@ def probe_playground(command: list[str], cwd: Path, env: dict[str, str],
             server.wait(timeout=5)
 
 
+def installed_playground_check(python: Path, apl: Path, work: Path,
+                               env: dict[str, str]) -> None:
+    """Installed-wheel mode: `apl playground`, started from a neutral cwd, must
+    serve every fixture and public key its bundled front end fetches."""
+    probe = subprocess.run(
+        [str(python), "-c",
+         "from importlib import resources;"
+         "print(resources.files('apl_sidecar.app').joinpath('local_playground'));"
+         "print(resources.files('apl_sidecar.examples'))"],
+        cwd=work, env=env, text=True,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    print(f"$ python -c '<probe playground resources>'\n{probe.stdout}")
+    if probe.returncode != 0:
+        raise SystemExit("playground resource probe failed")
+    lines = [ln for ln in probe.stdout.splitlines() if ln.strip()]
+    paths = playground_asset_paths(Path(lines[-2]), Path(lines[-1]))
+    probe_playground([str(apl), "playground"], work, env, paths)
+    print(f"installed playground served {len(paths)} assets with HTTP 200.")
+
+
 def find_wheel(path: Path) -> Path:
     if path.is_file() and path.suffix == ".whl":
         return path.resolve()
@@ -200,30 +220,7 @@ def main() -> int:
         # bundled pubkey (RC-1) is caught here, not masked by cwd shadow.
         measurement_floor(python, apl, work, env)
 
-        server = subprocess.Popen(
-            [str(apl), "playground", "--port", "18891"], cwd=work, env=env,
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        try:
-            body = None
-            for _ in range(50):
-                try:
-                    with urllib.request.urlopen(
-                            "http://127.0.0.1:18891/app/local_playground/",
-                            timeout=0.5) as response:
-                        body = response.read().decode("utf-8")
-                    break
-                except Exception:
-                    if server.poll() is not None:
-                        raise SystemExit("installed playground exited before serving")
-                    time.sleep(0.1)
-            if body is None or "APL Sidecar" not in body:
-                raise SystemExit("installed playground did not serve its bundled index")
-        finally:
-            server.terminate()
-            try:
-                server.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                server.kill()
+        installed_playground_check(python, apl, work, env)
         print("Installed-wheel onboarding and playground smoke passed.")
     return 0
 

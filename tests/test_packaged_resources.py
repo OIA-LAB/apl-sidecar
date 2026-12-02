@@ -105,6 +105,7 @@ def test_packaged_public_key_fallback(tmp_path: Path):
     finally:
         sys.path.pop(0)
     smoke.measurement_floor(py, apl_exe, work, env)
+    smoke.installed_playground_check(py, apl_exe, work, env)
 
 
 def test_documented_named_seat_commands_parse(monkeypatch):
