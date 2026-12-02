@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import re
+import socket
 import subprocess
 import tempfile
 import time
+import urllib.error
 import urllib.request
 import venv
 from pathlib import Path
@@ -72,6 +76,76 @@ def measurement_floor(python: Path, apl: Path, work: Path,
             # already proven by the untampered verify above passing.
             run_expect_fail([str(apl), "verify", str(tampered)], work, env)
     print("measurement floor passed: every shipped receipt verifies wheel-only.")
+
+
+def playground_asset_paths(app_dir: Path, examples_dir: Path) -> list[str]:
+    """Every URL path the playground front end fetches, derived from its own
+    source so the list cannot drift from the page: fixture names are the
+    `dir + "<name>"` literals in app.js, scenario ids are the `data-ex`
+    attributes in index.html, and each scenario's committed receipt names the
+    public key the browser loads from spec/."""
+    script = (app_dir / "app.js").read_text(encoding="utf-8")
+    page = (app_dir / "index.html").read_text(encoding="utf-8")
+    fixtures = sorted(set(re.findall(r'dir \+ "([^"]+)"', script)))
+    scenarios = sorted(set(re.findall(r'data-ex="([^"]+)"', page)))
+    if not fixtures or not scenarios:
+        raise SystemExit("could not derive playground assets from app.js/index.html")
+    paths = ["app/local_playground/", "app/local_playground/app.js",
+             "app/local_playground/style.css"]
+    key_ids = set()
+    for scenario in scenarios:
+        paths.extend(f"examples/{scenario}/{name}" for name in fixtures)
+        receipt = json.loads(
+            (examples_dir / scenario / "receipt.json").read_text(encoding="utf-8"))
+        key_ids.add(receipt["signing_key_id"])
+    paths.extend(f"spec/{key_id}.pem" for key_id in sorted(key_ids))
+    return paths
+
+
+def free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def probe_playground(command: list[str], cwd: Path, env: dict[str, str],
+                     paths: list[str]) -> None:
+    """Start `<command> --port <free port>`, GET every path, always stop the
+    server. Raises SystemExit listing each path that did not return 200."""
+    port = free_port()
+    base = f"http://127.0.0.1:{port}/"
+    server = subprocess.Popen(
+        [*command, "--port", str(port)], cwd=cwd, env=env,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(100):
+            try:
+                with urllib.request.urlopen(base + paths[0], timeout=0.5):
+                    break
+            except Exception:
+                if server.poll() is not None:
+                    raise SystemExit("playground exited before serving")
+                time.sleep(0.1)
+        else:
+            raise SystemExit("playground did not start serving within 10 seconds")
+        failures = []
+        for path in paths:
+            try:
+                with urllib.request.urlopen(base + path, timeout=5) as response:
+                    status = response.status
+            except urllib.error.HTTPError as exc:
+                status = exc.code
+            if status != 200:
+                failures.append(f"{status}  GET /{path}")
+        if failures:
+            raise SystemExit("playground assets not served:\n" + "\n".join(failures))
+    finally:
+        server.terminate()
+        try:
+            server.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait(timeout=5)
 
 
 def find_wheel(path: Path) -> Path:
