@@ -1,0 +1,28 @@
+{
+  "scenario_id": "00_private_matter",
+  "task_type": "private_matter",
+  "local_only_fields": [
+    "parties",
+    "codename_mapping",
+    "consideration",
+    "posture",
+    "red_flags"
+  ],
+  "preserved_task_signals": [
+    "task type (tighten a due-diligence request list; draft a cover note)",
+    "matter class (private-company acquisition, distribution sector)",
+    "parties referred to only by role (Acquirer / Target) and codename",
+    "desired outputs (categorized request list; cover note to opposing counsel)",
+    "quality criteria (clean structure; neutral professional tone)"
+  ],
+  "payload_routing": {
+    "mock_provider_a": "due-diligence request list, grouped and de-duplicated",
+    "mock_provider_b": "cover note to opposing counsel requesting a data-room index"
+  },
+  "highlight_terms": null,
+  "assessment": {
+    "status": "assessed",
+    "residual_risk": "MEDIUM",
+    "residual_risk_note": "what remains exposed after masking: named sensitive details stay local, but category-level intent is still visible to each provider."
+  }
+}
