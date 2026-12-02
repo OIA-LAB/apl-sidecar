@@ -54,25 +54,49 @@ def load_highlight_terms(scenario_dir: Path) -> list[str] | None:
     return terms
 
 
+def _is_text(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def validate_plan(plan: object, path: Path) -> None:
+    """Reject a masking plan whose shape the view cannot represent faithfully."""
+    if not isinstance(plan, dict):
+        raise SystemExit(f"{path}: masking plan must be a mapping")
+    if not _is_text(plan.get("task_type")):
+        raise SystemExit(f"{path}: task_type must be a non-empty string")
+    for key in ("local_only_fields", "preserved_task_signals"):
+        items = plan.get(key)
+        if not isinstance(items, list) or not items or not all(map(_is_text, items)):
+            raise SystemExit(f"{path}: {key} must be a non-empty list of non-blank strings")
+    routing = plan.get("payload_routing")
+    if (not isinstance(routing, dict) or not routing
+            or not all(_is_text(k) and _is_text(v) for k, v in routing.items())):
+        raise SystemExit(
+            f"{path}: payload_routing must be a non-empty mapping of non-blank strings")
+
+
 def build_view(scenario_dir: Path) -> dict:
     paths = c.example_paths(scenario_dir)
     plan = c.load_masking_plan(paths)
+    validate_plan(plan, paths["masking_plan"])
     assessment_text = demo.build_assessment(paths, c.exposure_view(paths))
     match = _RESIDUAL_RISK.search(assessment_text)
     if match:
         assessment = {"status": "assessed",
                       "residual_risk": match.group(1),
                       "residual_risk_note": match.group(2).strip()}
+    elif scenario_dir.name == demo.REFERENCE_SCENARIO_ID:
+        raise SystemExit(
+            f"{scenario_dir.name}: engine assessment has no "
+            "'## Residual disclosure risk' section")
     else:
         assessment = {"status": "not_assessed"}
     return {
         "scenario_id": scenario_dir.name,
         "task_type": plan["task_type"],
-        "local_only_fields": [str(f) for f in plan.get("local_only_fields", [])],
-        "preserved_task_signals": [
-            str(s) for s in plan.get("preserved_task_signals", [])],
-        "payload_routing": {
-            str(k): str(v) for k, v in (plan.get("payload_routing") or {}).items()},
+        "local_only_fields": list(plan["local_only_fields"]),
+        "preserved_task_signals": list(plan["preserved_task_signals"]),
+        "payload_routing": dict(plan["payload_routing"]),
         "highlight_terms": load_highlight_terms(scenario_dir),
         "assessment": assessment,
     }

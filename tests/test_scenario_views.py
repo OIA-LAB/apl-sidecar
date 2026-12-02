@@ -98,3 +98,64 @@ def test_highlight_terms_file_is_validated(tmp_path: Path):
         views.build_view(scenario)
     (scenario / "highlight_terms.json").write_text('["Nortia Systems"]', encoding="utf-8")
     assert views.build_view(scenario)["highlight_terms"] == ["Nortia Systems"]
+
+
+GOOD_PLAN = (
+    "task_type: private_matter\n"
+    "local_only_fields:\n  - parties\n"
+    "preserved_task_signals:\n  - task type\n"
+    "payload_routing:\n  mock_provider_a: summary\n"
+)
+
+
+def _scenario_with_plan(tmp_path: Path, plan_text: str) -> Path:
+    scenario = tmp_path / "01_private_code_context"
+    shutil.copytree(EXAMPLES / "01_private_code_context", scenario)
+    (scenario / "masking_plan.yaml").write_text(plan_text, encoding="utf-8", newline="\n")
+    return scenario
+
+
+def test_minimal_valid_plan_builds(tmp_path: Path):
+    view = views.build_view(_scenario_with_plan(tmp_path, GOOD_PLAN))
+    assert view["local_only_fields"] == ["parties"]
+
+
+@pytest.mark.parametrize("plan_text, field", [
+    ("task_type: private_matter\n"
+     "preserved_task_signals:\n  - x\n"
+     "payload_routing:\n  a: b\n", "local_only_fields"),
+    ("task_type: private_matter\n"
+     "local_only_fields: parties\n"
+     "preserved_task_signals:\n  - x\n"
+     "payload_routing:\n  a: b\n", "local_only_fields"),
+    ("task_type: private_matter\n"
+     "local_only_fields:\n  - 任務類型: 盡職調查\n"
+     "preserved_task_signals:\n  - x\n"
+     "payload_routing:\n  a: b\n", "local_only_fields"),
+    ("task_type: private_matter\n"
+     "local_only_fields:\n  - parties\n"
+     "preserved_task_signals:\n  - yes\n"
+     "payload_routing:\n  a: b\n", "preserved_task_signals"),
+    ("task_type: private_matter\n"
+     "local_only_fields:\n  - parties\n"
+     "preserved_task_signals:\n  - x\n", "payload_routing"),
+    ("task_type: private_matter\n"
+     "local_only_fields:\n  - parties\n"
+     "preserved_task_signals:\n  - x\n"
+     "payload_routing:\n  a: 7\n", "payload_routing"),
+    ("local_only_fields:\n  - parties\n"
+     "preserved_task_signals:\n  - x\n"
+     "payload_routing:\n  a: b\n", "task_type"),
+    ("", "masking_plan.yaml"),
+])
+def test_malformed_masking_plan_is_rejected(tmp_path: Path, plan_text, field):
+    scenario = _scenario_with_plan(tmp_path, plan_text)
+    with pytest.raises(SystemExit, match=field):
+        views.build_view(scenario)
+
+
+def test_reference_scenario_without_an_assessment_is_an_error(monkeypatch):
+    monkeypatch.setattr(views.demo, "build_assessment",
+                        lambda paths, view: views.demo.NEUTRAL_ASSESSMENT)
+    with pytest.raises(SystemExit, match="Residual disclosure risk"):
+        views.build_view(EXAMPLES / views.demo.REFERENCE_SCENARIO_ID)
