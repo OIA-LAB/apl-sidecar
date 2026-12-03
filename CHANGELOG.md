@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+Playground fix: `apl playground` now serves the example fixtures and the public
+verification keys next to the front end. Before this, an installed package (and
+a src-layout checkout) served only `app/local_playground/`, so every fixture
+request answered 404 and the page showed its error banner. A new test probes
+every asset the front end loads, in both source and installed-wheel mode, and
+`build` is now a dev dependency so the wheel test runs in CI instead of skipping.
+
+Web demo: the playground is rearranged into two columns and three steps that
+unlock in order, gains a third scenario (`03_supplier_switch`, fixture text in
+Traditional Chinese, signed with the new public key `apl-oss-demo-key-03`), and
+reads a generated `view.json` per scenario. Receipt verification now has a third
+outcome for browsers without Ed25519 support, shown for both buttons. New URL
+parameters `scenario` and `from`; the language switch keeps them. Page copy no
+longer says the page makes no network requests: it requests its own files and
+the fixtures from the server that delivered it and nothing else.
+
+Static site: `scripts/build_pages_site.py` assembles the playground, the
+fixtures, the public keys and a new front page (`pages/index.html`) into a
+directory any static host can serve from a sub-path. A manual-only workflow
+(`.github/workflows/pages.yml`) deploys it; nothing is published automatically.
+See `docs/web-demo.md`.
+
+CLI: commands no longer stop with `UnicodeEncodeError` when a scenario contains
+text the output stream cannot encode; such characters are written as escapes.
+
 ## 0.3.0
 
 Release alignment: `apl-verifier` is bumped to 0.3.0 (matching apl-sidecar's
