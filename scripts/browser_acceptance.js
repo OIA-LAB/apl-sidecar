@@ -72,7 +72,7 @@
   /* ---- where the site is mounted, and which delivery this is ---- */
   const at = location.pathname.indexOf(MARKER);
   const rootPath = at >= 0 ? location.pathname.slice(0, at + 1)
-                           : location.pathname.replace(/[^/]*$/, "");
+    : location.pathname.replace(/[^/]*$/, "").replace(/zh-tw\/$/, "");
   const ROOT = location.origin + rootPath;
   const PLAY = ROOT + "app/local_playground/";
   let mode = "local";

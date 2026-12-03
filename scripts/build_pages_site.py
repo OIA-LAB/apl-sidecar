@@ -90,7 +90,9 @@ def _resolves(out: Path, page: Path, value: str) -> bool:
     target = (page.parent / path).resolve()
     if out not in (target, *target.parents):
         return False
-    return (target / "index.html").is_file() if path.endswith("/") or target.is_dir()         else target.is_file()
+    if path.endswith("/") or target.is_dir():
+        return (target / "index.html").is_file()
+    return target.is_file()
 
 
 def check_site(out: Path) -> list[str]:

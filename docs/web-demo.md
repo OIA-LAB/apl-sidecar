@@ -110,7 +110,7 @@ check is treated as unsupported.
 - The playground offers a scenario when `index.html` has a `.choice` button
   for it and `app.js` has its entry in `STORY` for both languages. The front
   pages (`pages/index.html` and `pages/zh-tw/index.html`) each need a matching
-entry link.
+  entry link.
 
 ## Build the static site locally
 

@@ -21,7 +21,9 @@ the fixtures from the server that delivered it and nothing else.
 Static site: `scripts/build_pages_site.py` assembles the playground, the
 fixtures, the public keys and two new front pages, English (`pages/index.html`)
 and Traditional Chinese (`pages/zh-tw/index.html`), into a
-directory any static host can serve from a sub-path. A manual-only workflow
+directory any static host can serve from a sub-path. The front pages and the
+playground share one dark colour scheme, and the playground's link back to the
+site returns to the front page in the interface language. A manual-only workflow
 (`.github/workflows/pages.yml`) deploys it; nothing is published automatically.
 See `docs/web-demo.md`.
 
