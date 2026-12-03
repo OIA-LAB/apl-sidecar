@@ -300,3 +300,80 @@ def test_css_keeps_text_case_and_meets_the_touch_target_floor():
 def test_cache_busting_version_is_shared():
     versions = re.findall(r"(?:style\.css|app\.js)\?v=(\d+)", _html())
     assert len(versions) == 2 and len(set(versions)) == 1
+
+
+def _load_failure_branch(js: str) -> str:
+    body = _function(js, "loadExample")
+    start = body.index("} catch (err) {")
+    return body[start:body.index("DATA = data;")]
+
+
+def test_stale_step_three_is_dropped_by_a_stage_generation_counter():
+    js = _js()
+    run = _function(js, "runStep3")
+    assert "LOAD_SEQ" not in run, "a pending load must not become step 3's guard"
+    assert "const gen = STAGE_GEN;" in run
+    assert re.search(r"if \(gen !== STAGE_GEN\) return;", run)
+    # the guard sits after the fetch and before any write to the page
+    assert run.index("await Promise.all") < run.index("gen !== STAGE_GEN") \
+        < run.index('$("#answer-a")') < run.index("setStep(3)")
+    # the counter moves when a scenario settles and when a failed load hides it
+    assert "STAGE_GEN += 1;" in _function(js, "render")
+    assert "STAGE_GEN += 1;" in _load_failure_branch(js)
+    # loadExample keeps its two LOAD_SEQ guards
+    assert _function(js, "loadExample").count("seq !== LOAD_SEQ") == 2
+
+
+def test_a_settled_scenario_removes_the_error_banner():
+    render = _function(_js(), "render")
+    assert 'const banner = $("#apl-error-banner");' in render
+    assert "if (banner) banner.remove();" in render
+    assert render.index("dataset.scenario = EX") < render.index("banner.remove()")
+
+
+def test_failed_load_resets_steps_selection_and_language_link():
+    failure = _load_failure_branch(_js())
+    assert "if (seq !== LOAD_SEQ) return;" in failure
+    assert "delete document.body.dataset.scenario;" in failure
+    assert '$("#stage").hidden = true;' in failure
+    assert "setStep(0);" in failure
+    assert "EX = ex;" in failure
+    assert 'b.classList.toggle("sel", b.dataset.ex === ex)' in failure
+    assert "renderLangSwitch();" in failure
+    assert "showErrorBanner(" in failure
+    # nothing of the previous scenario stays reachable behind the hidden stage
+    assert "DATA = VIEW = RECEIPT = TAMPERED = null;" in failure
+    assert "VERIFY_SEQ += 1;" in failure
+
+
+def test_failure_branch_deletes_the_scenario_marker():
+    assert "delete document.body.dataset.scenario;" in _load_failure_branch(_js())
+
+
+def test_external_ai_views_are_text_not_html():
+    js = _js()
+    assert '$("#recv-a").textContent = payloadA;' in js
+    assert '$("#recv-b").textContent = payloadB;' in js
+    assert not re.search(r'#recv-[ab]"\)\.innerHTML', js)
+
+
+def test_vault_and_signals_lists_are_escaped():
+    js = _js()
+    vault = re.search(r'\$\("#vault"\)\.innerHTML = .*?;\n', js, re.S).group(0)
+    assert "esc(" in vault
+    signals = re.search(r'\$\("#signals"\)\.innerHTML = .*?;\n', js, re.S).group(0)
+    assert "${esc(s)}" in signals
+
+
+def test_install_block_contains_no_address():
+    html = _html()
+    section = html[html.index('<section class="act" id="install">'):]
+    section = section[:section.index("</section>")]
+    assert 'id="install-cmd"' in section
+    for needle in ("http", "www.", "pypi.org", "github.com", "://", ".io/", ".com"):
+        assert needle not in section, needle
+    js = _js()
+    for key in ("installTitle", "installNote"):
+        for m in re.finditer(rf"{key}: \"([^\"]*)\"", js):
+            assert not re.search(r"http|www\.|pypi|github|\.com", m.group(1)), key
+

@@ -21,6 +21,9 @@ const SCENARIOS = [...document.querySelectorAll(".choice")].map(b => b.dataset.e
 const DEFAULT_SCENARIO = "00_private_matter";
 let EX = null, DATA = null, VIEW = null, RECEIPT = null, TAMPERED = null;
 let STEP = 0, LOAD_SEQ = 0, VERIFY_SEQ = 0;
+/* Bumped each time the stage content is settled (a scenario rendered, or a
+ * failed load hid the stage); lets a request started earlier detect that. */
+let STAGE_GEN = 0;
 
 /* ------------------------------- i18n ------------------------------- */
 const I18N = {
@@ -469,6 +472,14 @@ async function loadExample(ex) {
     $("#stage").hidden = true;
     delete document.body.dataset.scenario;
     showErrorBanner(String(err).slice(0, 120));
+    STAGE_GEN += 1;
+    VERIFY_SEQ += 1;
+    EX = ex;  // the language link and the selection follow what was just picked
+    DATA = VIEW = RECEIPT = TAMPERED = null;  // nothing of the old scenario stays reachable
+    document.querySelectorAll(".choice").forEach(b =>
+      b.classList.toggle("sel", b.dataset.ex === ex));
+    renderLangSwitch();
+    setStep(0);
     return;
   }
   if (seq !== LOAD_SEQ) return;
@@ -564,17 +575,20 @@ function render() {
   setStep(0);
   $("#stage").hidden = false;
   document.body.dataset.scenario = EX;
+  STAGE_GEN += 1;
+  const banner = $("#apl-error-banner");
+  if (banner) banner.remove();  // a settled scenario means the page works
 }
 
 async function runStep3() {
-  const seq = LOAD_SEQ;
+  const gen = STAGE_GEN;
   const dir = "examples/" + EX + "/";
   const [answerA, answerB, rehydrated] = await Promise.all([
     ftext(dir + "mock_answer_a.txt"),
     ftext(dir + "mock_answer_b.txt"),
     ftext(dir + "final_rehydrated_answer.txt"),
   ]);
-  if (seq !== LOAD_SEQ) return;  // the scenario changed while loading
+  if (gen !== STAGE_GEN) return;  // the stage was replaced or hidden while loading
   $("#answer-a").textContent = answerA;
   $("#answer-b").textContent = answerB;
   $("#rehydrated").textContent = rehydrated;
