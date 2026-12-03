@@ -20,7 +20,8 @@
  *   local  the server started by `apl playground` (its root redirects to the
  *          playground, so there is no front page; front-page rows are SKIP)
  *   pages  a static server over the directory written by
- *          scripts/build_pages_site.py
+ *          scripts/build_pages_site.py (English front page at the root,
+ *          Traditional Chinese front page at zh-tw/)
  *
  * How a state is judged: the playground sets document.body.dataset.scenario
  * to the loaded scenario id after a complete render, and
@@ -40,6 +41,8 @@
   const REPO_URL = "https://github.com/OIA-LAB/apl-sidecar";
   const W = 375, H = 812, MIN = 44;
   const MARKER = "/app/local_playground/";
+  const BACK = { en: "../../", zh: "../../zh-tw/" };
+  const BACK_SEL = 'a[href="../../"],a[href="../../zh-tw/"]';
   const HTML_LANG = { en: "en", zh: "zh-Hant" };
 
   const ua = navigator.userAgent;
@@ -231,33 +234,37 @@
     frame.remove();
   });
 
-  /* ---- 10: install entry, deep links, front page ---- */
+  /* ---- 10: install entry, deep links, front pages ---- */
   await group("10b", "from=site link", async () => {
-    const frame = await open(playUrl(SCENARIOS[2], "zh", "&from=site"));
-    await rendered(frame, SCENARIOS[2]);
-    const links = doc(frame).querySelectorAll('a[href="../../"]');
-    add("10b", "from=site: exactly one link whose href is ../../",
-        links.length === 1 && links[0].id === "back-to-site" && links[0].offsetParent !== null,
-        links.length);
-    add("6", "from=site: the back link is at least " + MIN + "px tall",
-        links.length === 1 && links[0].getBoundingClientRect().height >= MIN);
-    if (mode === "pages" && links.length === 1) {
-      links[0].click();
-      const home = await waitFor(() => doc(frame).querySelector("#scenarios"));
-      add("10b", "the link returns to the front page",
-          !!home && win(frame).location.href === ROOT, win(frame).location.href);
-    } else {
-      add("10b", "the link returns to the front page", null,
-          "local mode: the server root redirects back to the playground");
+    for (const lang of ["zh", "en"]) {
+      const frame = await open(playUrl(SCENARIOS[lang === "zh" ? 2 : 0], lang, "&from=site"));
+      await rendered(frame, SCENARIOS[lang === "zh" ? 2 : 0]);
+      const links = doc(frame).querySelectorAll(BACK_SEL);
+      add("10b", "from=site lang=" + lang + ": exactly one back link, href " + BACK[lang],
+          links.length === 1 && links[0].id === "back-to-site" &&
+          links[0].getAttribute("href") === BACK[lang] && links[0].offsetParent !== null,
+          links.length ? links[0].getAttribute("href") : 0);
+      add("6", "from=site lang=" + lang + ": the back link is at least " + MIN + "px tall",
+          links.length === 1 && links[0].getBoundingClientRect().height >= MIN);
+      if (mode === "pages" && links.length === 1) {
+        links[0].click();
+        const home = await waitFor(() => doc(frame).querySelector("#scenarios"));
+        add("10b", "lang=" + lang + ": the link returns to the front page in " + lang,
+            !!home && win(frame).location.href === ROOT + (lang === "zh" ? "zh-tw/" : "") &&
+            doc(frame).documentElement.lang === HTML_LANG[lang], win(frame).location.href);
+      } else {
+        add("10b", "lang=" + lang + ": the link returns to the front page in " + lang, null,
+            "local mode: the server root redirects back to the playground");
+      }
+      frame.remove();
     }
-    frame.remove();
   });
   await group("10c", "no from parameter", async () => {
     for (const extra of ["", "&from=elsewhere", "&from="]) {
       const frame = await open(playUrl(SCENARIOS[0], "zh", extra));
       await rendered(frame, SCENARIOS[0]);
-      add("10c", 'no ../../ link when the query ends with "' + extra + '"',
-          doc(frame).querySelectorAll('a[href="../../"]').length === 0 &&
+      add("10c", 'no back link when the query ends with "' + extra + '"',
+          doc(frame).querySelectorAll(BACK_SEL).length === 0 &&
           doc(frame).querySelector("#back-to-site-row").hidden === true);
       frame.remove();
     }
@@ -265,17 +272,21 @@
   await group("10d", "language switch keeps parameters", async () => {
     const frame = await open(playUrl(SCENARIOS[2], "zh", "&from=site"));
     await rendered(frame, SCENARIOS[2]);
-    const link = doc(frame).querySelector("#lang-link");
-    const raw = link.getAttribute("href");
-    link.click();
-    await waitFor(() => doc(frame).body.dataset.lang === "en" &&
-                        doc(frame).body.dataset.scenario === SCENARIOS[2]);
-    const query = new URLSearchParams(win(frame).location.search);
-    add("10d", "after the language switch the URL keeps scenario and from=site",
-        query.get("scenario") === SCENARIOS[2] && query.get("from") === "site" &&
-        query.get("lang") === "en" && raw.startsWith("?"), win(frame).location.search);
-    add("10d", "the back link is still there after the switch",
-        doc(frame).querySelectorAll('a[href="../../"]').length === 1);
+    for (const [to, back] of [["en", BACK.en], ["zh", BACK.zh]]) {
+      const link = doc(frame).querySelector("#lang-link");
+      const raw = link.getAttribute("href");
+      link.click();
+      await waitFor(() => doc(frame).body.dataset.lang === to &&
+                          doc(frame).body.dataset.scenario === SCENARIOS[2]);
+      const query = new URLSearchParams(win(frame).location.search);
+      add("10d", "switch to " + to + ": the URL keeps scenario and from=site",
+          query.get("scenario") === SCENARIOS[2] && query.get("from") === "site" &&
+          query.get("lang") === to && raw.startsWith("?"), win(frame).location.search);
+      const links = doc(frame).querySelectorAll(BACK_SEL);
+      add("10d", "switch to " + to + ": the back link follows the language, href " + back,
+          links.length === 1 && links[0].getAttribute("href") === back,
+          links.length ? links[0].getAttribute("href") : 0);
+    }
     frame.remove();
   });
   if (mode === "pages") {
@@ -363,7 +374,7 @@
       add("R1", "scenario=" + label + " falls back to the default scenario",
           doc(frame).body.dataset.scenario === SCENARIOS[0] && !banner(frame) &&
           win(frame).__aplProbe === undefined && !/[<>"]/.test(href) &&
-          doc(frame).querySelectorAll('a[href="../../"]').length === 0 &&
+          doc(frame).querySelectorAll(BACK_SEL).length === 0 &&
           doc(frame).querySelectorAll("#stage img").length === 0, href);
       frame.remove();
     }

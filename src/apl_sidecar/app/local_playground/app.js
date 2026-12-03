@@ -239,13 +239,17 @@ function renderLangSwitch() {
 }
 
 /* Only a visitor who arrived from the site's front page gets a way back to
- * it. Under `apl playground` the server root redirects here, so the link
- * would lead nowhere and is not rendered. */
+ * it, and it is the front page in the visitor's language: the site root for
+ * English, zh-tw/ for Traditional Chinese. Under `apl playground` the server
+ * root redirects here, so the link would lead nowhere and is not rendered.
+ * The language switch reloads the page, so this runs again with the new LANG. */
+const BACK_HREF = { en: BASE, zh: BASE + "zh-tw/" };
+
 function renderBackLink() {
   if (!FROM_SITE) return;
   const a = document.createElement("a");
   a.id = "back-to-site";
-  a.setAttribute("href", BASE);
+  a.setAttribute("href", BACK_HREF[LANG]);
   a.textContent = T.backToSite;
   const row = $("#back-to-site-row");
   row.replaceChildren(a);

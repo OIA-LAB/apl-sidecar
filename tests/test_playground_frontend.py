@@ -210,7 +210,17 @@ def test_back_link_exists_only_for_visitors_from_the_site():
     assert 'const BASE = "../../";' in js
     body = _squash(_function(js, "renderBackLink"))
     assert body.index("if (!FROM_SITE) return;") \
-        < body.index('a.setAttribute("href", BASE);')
+        < body.index('a.setAttribute("href", BACK_HREF[LANG]);')
+
+
+def test_back_link_goes_to_the_front_page_in_the_visitors_language():
+    js = _squash(_js())
+    assert 'const BACK_HREF = { en: BASE, zh: BASE + "zh-tw/" };' in js
+    assert 'setAttribute("href", BASE)' not in js
+    # the language switch is a plain link that reloads the page, so LANG (and
+    # with it the back link) is recomputed from the new query string
+    assert 'const LANG = PARAMS.get("lang") === "zh" ? "zh" : "en";' in js
+    assert 'a.setAttribute("href", langHref(lang));' in js
 
 
 def test_no_root_absolute_paths_in_markup_or_script():
