@@ -2,7 +2,7 @@
  *
  * Browser acceptance run for the APL Sidecar web demo.
  *
- * How to run: open any page of the demo (the playground, or the front page of
+ * How to run: open any page of the demo (the playground, or a front page of
  * the assembled site), open the developer tools console, paste this whole
  * file and press Enter. An agent driving a browser passes the file's text to
  * its "run JavaScript in the page" tool instead. Nothing is installed and
@@ -26,7 +26,7 @@
  * to the loaded scenario id after a complete render, and
  * document.body.dataset.step to 0..3 for the number of unlocked steps.
  *
- * Row ids: 2, 3, 3b, 4, 6, 7, 10a-10e are the acceptance items of the design
+ * Row ids: 2, 3, 3b, 4, 6, 7, 10a-10f are the acceptance items of the design
  * document; 5.6 rows cover its error handling; R1-R5 are robustness checks. */
 (async () => {
   "use strict";
@@ -40,6 +40,7 @@
   const REPO_URL = "https://github.com/OIA-LAB/apl-sidecar";
   const W = 375, H = 812, MIN = 44;
   const MARKER = "/app/local_playground/";
+  const HTML_LANG = { en: "en", zh: "zh-Hant" };
 
   const ua = navigator.userAgent;
   const pick = (re, name) => { const m = re.exec(ua); return m ? name + " " + m[1] : null; };
@@ -278,50 +279,77 @@
     frame.remove();
   });
   if (mode === "pages") {
-    await group("10a", "front page", async () => {
-      const response = await fetch(ROOT + "index.html", { cache: "no-store" });
-      add("10a", "index.html at the site root answers 200", response.status === 200,
+    async function frontPage(lang) {
+      const rel = lang === "zh" ? "zh-tw/" : "";
+      const label = (lang === "zh" ? "Chinese" : "English") + " front page";
+      const response = await fetch(ROOT + rel, { cache: "no-store" });
+      add("10a", label + ": " + (rel || "site root") + " answers 200", response.status === 200,
           response.status);
-      const frame = await open(ROOT);
+      const frame = await open(ROOT + rel);
       const d = doc(frame);
-      const hrefs = [...d.querySelectorAll("a")].map(a => a.getAttribute("href"));
-      const entries = hrefs.filter(h => h.startsWith("app/local_playground/?scenario="));
-      add("10a", "three entry links, one per scenario id",
+      add("10a", label + ": html lang is " + HTML_LANG[lang], d.documentElement.lang === HTML_LANG[lang],
+          d.documentElement.lang);
+      const prefix = (lang === "zh" ? "../" : "") + "app/local_playground/?scenario=";
+      const entries = [...d.querySelectorAll("a.entry")].map(a => a.getAttribute("href"));
+      const query = h => new URLSearchParams(h.split("?")[1]);
+      add("10a", label + ": three entry links, one per scenario id, lang=" + lang + " and from=site",
           entries.length === 3 && SCENARIOS.every(id => entries.filter(h =>
-            new URLSearchParams(h.split("?")[1]).get("scenario") === id).length === 1),
+            h.startsWith(prefix) && query(h).get("scenario") === id &&
+            query(h).get("lang") === lang && query(h).get("from") === "site").length === 1),
           entries.join(" "));
-      add("6", "front page scrollWidth <= " + W, d.documentElement.scrollWidth <= W,
+      add("10a", label + ": the shared stylesheet is applied (dark page background)",
+          win(frame).getComputedStyle(d.body).backgroundColor === "rgb(5, 8, 20)",
+          win(frame).getComputedStyle(d.body).backgroundColor);
+      add("6", label + ": scrollWidth <= " + W, d.documentElement.scrollWidth <= W,
           d.documentElement.scrollWidth);
       const small = tooSmall([...d.querySelectorAll("a")]);
-      add("6", "front page: 3 entry links and the repository link at least " + MIN + "x" + MIN,
-          hrefs.length === 4 && small.length === 0, JSON.stringify(small));
+      add("6", label + ": every link at least " + MIN + "x" + MIN, small.length === 0,
+          JSON.stringify(small));
       const foreign = foreignRequests(frame);
-      add("4", "front page: every request stayed on the page origin",
+      add("4", label + ": every request stayed on the page origin",
           foreign.length === 0, foreign.join(" "));
       const absolute = linkValues(d).filter(
         v => v.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(v));
-      add("10e", "front page: the repository URL is the only absolute link",
-          absolute.length === 1 && absolute[0] === REPO_URL, absolute.join(" "));
-      add("4", "front page has no script, image, stylesheet link or frame",
-          d.querySelectorAll("script,img,link,iframe").length === 0);
+      add("10e", label + ": the repository URL is the only absolute link",
+          absolute.length > 0 && absolute.every(v => v === REPO_URL), absolute.join(" "));
+      add("4", label + ": no script, image or frame, and only stylesheet and alternate links",
+          d.querySelectorAll("script,img,iframe").length === 0 &&
+          [...d.querySelectorAll("link")].every(l => ["stylesheet", "alternate"].includes(l.rel)));
       frame.remove();
       for (const id of SCENARIOS) {
-        const entry = await open(ROOT);
-        [...doc(entry).querySelectorAll("a")].find(a =>
+        const entry = await open(ROOT + rel);
+        [...doc(entry).querySelectorAll("a.entry")].find(a =>
           (a.getAttribute("href") || "").includes("scenario=" + id + "&")).click();
         const ok = await rendered(entry, id);
-        add("10a", "entry link opens " + id + " in Chinese with no error banner",
-            !!ok && !banner(entry) && doc(entry).body.dataset.lang === "zh" &&
+        add("10a", label + ": entry link opens " + id + " in " + (lang === "zh" ? "Chinese" : "English") +
+            " with no error banner",
+            !!ok && !banner(entry) && doc(entry).body.dataset.lang === lang &&
             new URLSearchParams(win(entry).location.search).get("from") === "site");
         entry.remove();
       }
+    }
+    await group("10a", "English front page", () => frontPage("en"));
+    await group("10a", "Chinese front page", () => frontPage("zh"));
+    await group("10f", "front-page language switch", async () => {
+      for (const [from, to] of [["en", "zh"], ["zh", "en"]]) {
+        const frame = await open(ROOT + (from === "zh" ? "zh-tw/" : ""));
+        const link = doc(frame).querySelector(".langswitch a");
+        link.click();
+        const arrived = await waitFor(() =>
+          win(frame).location.href === ROOT + (to === "zh" ? "zh-tw/" : "") &&
+          doc(frame).querySelector("#scenarios"));
+        add("10f", "the " + from + " page switches to the " + to + " page",
+            !!arrived && doc(frame).documentElement.lang === HTML_LANG[to],
+            win(frame).location.href);
+        frame.remove();
+      }
     });
   } else {
-    for (const item of ["index.html at the site root answers 200",
-                        "three entry links, one per scenario id",
-                        "entry links open their scenarios",
-                        "front page layout, requests and links (items 4, 6, 10e)"])
-      add("10a", item, null, "local mode has no front page; run again in pages mode");
+    for (const item of ["English front page: loads, entries, layout, requests, links (items 4, 6, 10a, 10e)",
+                        "Chinese front page: loads, entries, layout, requests, links (items 4, 6, 10a, 10e)",
+                        "front-page language switch (item 10f)"])
+      add(item.includes("switch") ? "10f" : "10a", item, null,
+          "local mode has no front page; run again in pages mode");
   }
 
   /* ---- robustness ---- */

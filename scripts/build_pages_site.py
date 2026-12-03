@@ -3,7 +3,9 @@
 
 Output layout (the relative structure the playground front end expects):
 
-    index.html              front page, copied from pages/index.html
+    index.html              English front page, copied from pages/index.html
+    zh-tw/index.html        Traditional Chinese front page, from pages/zh-tw/
+    site.css                stylesheet shared by both front pages, from pages/
     app/local_playground/   the playground, byte-identical to the package
     examples/               scenario fixtures
     spec/                   public verification keys and receipt documents
@@ -24,10 +26,14 @@ import shutil
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urlsplit
 
 REPO = Path(__file__).resolve().parents[1]
 PACKAGE = REPO / "src" / "apl_sidecar"
-SHELL = REPO / "pages" / "index.html"
+PAGES = REPO / "pages"
+# Front-page files, published at the same relative path they have under pages/.
+FRONT_FILES = ("index.html", "zh-tw/index.html", "site.css")
+REPO_URL = "https://github.com/OIA-LAB/apl-sidecar"
 TREES = ("app/local_playground", "examples", "spec")
 SKIP_DIRS = frozenset({"__pycache__"})
 SKIP_SUFFIXES = frozenset({".py", ".pyc"})
@@ -75,18 +81,36 @@ def _copy_tree(source: Path, destination: Path) -> int:
     return copied
 
 
+def _resolves(out: Path, page: Path, value: str) -> bool:
+    """True when a relative href/src names a file (or a directory with an
+    index.html) inside the site."""
+    path = urlsplit(value).path
+    if not path:  # a bare "#fragment" or "?query" stays on the same page
+        return True
+    target = (page.parent / path).resolve()
+    if out not in (target, *target.parents):
+        return False
+    return (target / "index.html").is_file() if path.endswith("/") or target.is_dir()         else target.is_file()
+
+
 def check_site(out: Path) -> list[str]:
     """Problems found in an assembled site; an empty list means it is sound."""
     problems = []
-    if not (out / "index.html").is_file():
-        problems.append("index.html is missing from the site root")
-    if not (out / "app" / "local_playground" / "index.html").is_file():
-        problems.append("app/local_playground/index.html is missing")
+    out = out.resolve()
+    for required in ("app/local_playground/index.html", *FRONT_FILES):
+        if not (out / required).is_file():
+            problems.append(f"{required} is missing from the site")
     for page in sorted(out.rglob("*.html")):
         name = page.relative_to(out).as_posix()
         for tag, attribute, value in html_links(page):
             if value.startswith("/"):
                 problems.append(f"{name}: <{tag} {attribute}=\"{value}\"> is not relative")
+            elif value == REPO_URL:
+                continue
+            elif urlsplit(value).scheme or value.startswith("//"):
+                problems.append(f"{name}: <{tag} {attribute}=\"{value}\"> is another origin")
+            elif not _resolves(out, page, value):
+                problems.append(f"{name}: <{tag} {attribute}=\"{value}\"> points at nothing")
     for key in sorted(out.rglob("*.pem")):
         if "PRIVATE" in key.read_text(encoding="utf-8", errors="replace"):
             problems.append(f"{key.relative_to(out).as_posix()}: private key material")
@@ -104,11 +128,14 @@ def build(out: Path) -> int:
         raise SiteError(f"refusing to write into a non-empty path: {out}")
     if out == REPO or PACKAGE in (out, *out.parents):
         raise SiteError(f"refusing to write over the source tree: {out}")
-    if not SHELL.is_file():
-        raise SiteError(f"front page source is missing: {SHELL}")
+    for name in FRONT_FILES:
+        if not (PAGES / name).is_file():
+            raise SiteError(f"front page source is missing: {PAGES / name}")
     out.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(SHELL, out / "index.html")
-    written = 1
+    for name in FRONT_FILES:
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(PAGES / name, out / name)
+    written = len(FRONT_FILES)
     for tree in TREES:
         source = PACKAGE.joinpath(*tree.split("/"))
         if not source.is_dir():

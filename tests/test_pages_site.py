@@ -8,6 +8,7 @@ import filecmp
 import functools
 import http.server
 import re
+import shutil
 import sys
 import threading
 import urllib.error
@@ -42,10 +43,12 @@ def built(tmp_path_factory) -> Path:
     return out
 
 
-def test_layout_is_shell_plus_the_three_package_trees(built: Path):
+def test_layout_is_two_front_pages_plus_the_three_package_trees(built: Path):
     assert sorted(p.name for p in built.iterdir()) == [
-        "app", "examples", "index.html", "spec"]
-    assert filecmp.cmp(built / "index.html", REPO / "pages" / "index.html", shallow=False)
+        "app", "examples", "index.html", "site.css", "spec", "zh-tw"]
+    for name in ("index.html", "site.css", "zh-tw/index.html"):
+        assert filecmp.cmp(built / name, REPO / "pages" / name, shallow=False), name
+    assert [p.name for p in (built / "zh-tw").iterdir()] == ["index.html"]
     assert [p.name for p in (built / "app").iterdir()] == ["local_playground"]
 
 
@@ -78,7 +81,8 @@ def test_no_python_caches_local_receipts_or_private_keys(built: Path):
 
 def test_no_html_link_or_resource_path_starts_with_a_slash(built: Path):
     pages = sorted(built.rglob("*.html"))
-    assert len(pages) >= 2
+    assert len(pages) >= 3
+    assert (built / "zh-tw" / "index.html") in pages
     for page in pages:
         for tag, attribute, value in site.html_links(page):
             assert not value.startswith("/"), f"{page.name}: <{tag} {attribute}={value!r}>"
@@ -91,7 +95,23 @@ def test_check_site_reports_a_root_absolute_link(tmp_path: Path):
     (tmp_path / "app" / "local_playground" / "index.html").write_text(
         '<script src="/app.js"></script>', encoding="utf-8")
     problems = site.check_site(tmp_path)
-    assert len(problems) == 2 and all("is not relative" in p for p in problems)
+    assert len([p for p in problems if "is not relative" in p]) == 2
+    assert any("zh-tw/index.html is missing" in p for p in problems)
+    assert any("site.css is missing" in p for p in problems)
+
+
+def test_check_site_reports_dead_and_foreign_links_on_the_chinese_page(built: Path,
+                                                                       tmp_path: Path):
+    site_copy = tmp_path / "copy"
+    shutil.copytree(built, site_copy)
+    assert site.check_site(site_copy) == []
+    page = site_copy / "zh-tw" / "index.html"
+    page.write_text(page.read_text(encoding="utf-8").replace(
+        'href="../site.css"', 'href="site.css"').replace(
+        'href="../app/', 'href="https://example.com/app/'), encoding="utf-8")
+    problems = site.check_site(site_copy)
+    assert any('zh-tw/index.html' in p and "points at nothing" in p for p in problems)
+    assert any("is another origin" in p for p in problems)
 
 
 def test_build_refuses_a_non_empty_directory(tmp_path: Path, capsys):
@@ -114,7 +134,7 @@ def test_site_serves_from_a_sub_path(built: Path):
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     base = f"http://127.0.0.1:{server.server_address[1]}/{built.name}/"
-    paths = ["", "app/local_playground/",
+    paths = ["", "site.css", "zh-tw/", "app/local_playground/",
              *smoke.playground_asset_paths(APP, EXAMPLES)]
     failures = []
     try:

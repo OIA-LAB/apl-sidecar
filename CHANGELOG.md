@@ -19,7 +19,8 @@ longer says the page makes no network requests: it requests its own files and
 the fixtures from the server that delivered it and nothing else.
 
 Static site: `scripts/build_pages_site.py` assembles the playground, the
-fixtures, the public keys and a new front page (`pages/index.html`) into a
+fixtures, the public keys and two new front pages, English (`pages/index.html`)
+and Traditional Chinese (`pages/zh-tw/index.html`), into a
 directory any static host can serve from a sub-path. A manual-only workflow
 (`.github/workflows/pages.yml`) deploys it; nothing is published automatically.
 See `docs/web-demo.md`.

@@ -7,7 +7,24 @@ files and the same fixtures:
 | Delivery | Served by | Front page |
 |---|---|---|
 | Local | `apl playground`, a loopback server on your machine | none: the server root redirects to the playground |
-| Static site | any static host, from the directory written by `scripts/build_pages_site.py` | `pages/index.html` |
+| Static site | any static host, from the directory written by `scripts/build_pages_site.py` | two pages, one per language (below) |
+
+## Front pages
+
+The static site has one front page per language, each at its own address, and
+both use the one stylesheet `pages/site.css`:
+
+| Page | Source | Address in the site | `<html lang>` |
+|---|---|---|---|
+| English | `pages/index.html` | the site root | `en` |
+| Traditional Chinese | `pages/zh-tw/index.html` | `zh-tw/` | `zh-Hant` |
+
+Each page carries a language switch that links to the other page, and each
+page's entry links open the playground in the page's own language
+(`lang=en` from the English page, `lang=zh` from the Chinese page, both with
+`from=site`). The pages are static: no script, no font or image, no resource
+from another origin. The playground uses the same dark colour scheme as the
+front pages.
 
 It is a guided replay of bundled fictional scenarios. It calls no model, takes
 no free-text input, and loads nothing from a third-party origin: the page
@@ -37,16 +54,25 @@ assessment is labelled "Not assessed" and shows no risk level.
 |---|---|
 | `lang` | `zh` selects the Traditional Chinese interface; any other value is English |
 | `scenario` | preselects a scenario id; an unknown value falls back to `00_private_matter` |
-| `from` | `from=site` adds a link back to the site's front page (`../../`) in the install section |
+| `from` | `from=site` adds a link back to the site's front page in the install section: `../../` (the English page) when `lang` is not `zh`, `../../zh-tw/` (the Chinese page) when `lang=zh` |
 
-The language switch keeps `scenario` and `from`.
+The language switch keeps `scenario` and `from`, and the back link follows the
+language that is showing: switching the playground from Chinese to English
+turns `../../zh-tw/` into `../../`, and switching back reverses it.
 
 **Deep links published outside the site (video end cards, posts, slides) must
-always carry `from=site`.** Relative to the site root:
+always carry `from=site`, and Chinese material must point at the Chinese
+pages.** Relative to the site root:
 
 ```text
-app/local_playground/?scenario=03_supplier_switch&lang=zh&from=site
+zh-tw/                                                               Chinese front page
+app/local_playground/?scenario=03_supplier_switch&lang=zh&from=site  Chinese playground
+./                                                                   English front page
+app/local_playground/?scenario=00_private_matter&lang=en&from=site   English playground
 ```
+
+A Chinese deep link into the playground without `lang=zh` shows the English
+interface, and its back link then leads to the English front page.
 
 Without `from=site` the playground shows only the plain-text install command
 and offers no route to the front page or the source repository. The parameter
@@ -83,7 +109,8 @@ check is treated as unsupported.
   the public key goes into `src/apl_sidecar/spec/`.
 - The playground offers a scenario when `index.html` has a `.choice` button
   for it and `app.js` has its entry in `STORY` for both languages. The front
-  page (`pages/index.html`) needs a matching entry link.
+  pages (`pages/index.html` and `pages/zh-tw/index.html`) each need a matching
+entry link.
 
 ## Build the static site locally
 
@@ -95,7 +122,9 @@ python -m http.server 8795 --bind 127.0.0.1 --directory /tmp/pagesroot
 
 Serving the parent directory puts the site under a sub-path, which is how a
 project site is hosted. No link or resource path in the output starts with
-`/`; the only absolute URL is the repository link on the front page.
+`/`; the only absolute URL is the repository link on the front pages. The
+build script fails when a link in any page points at a file the site does not
+contain, so the Chinese page's `../` paths are checked the same way.
 
 ## Acceptance run
 
@@ -104,7 +133,8 @@ the demo, paste the file into the developer tools console, and read the
 summary line `APL-ACCEPTANCE: … PASS / … FAIL / … SKIP`. The full report is in
 `window.__aplAcceptanceResult.report`. Run it once against `apl playground`
 and once against the locally built static site, in every browser being signed
-off.
+off. Against the static site it covers both front pages and the switch
+between them; against `apl playground` those rows are reported as SKIP.
 
 ## Publishing
 
