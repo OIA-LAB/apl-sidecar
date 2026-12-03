@@ -24,7 +24,7 @@ def test_policy_manifest_matches_schema():
 
 
 def test_example_receipts_match_schema():
-    for ex in ("00_private_matter", "01_private_code_context"):
+    for ex in ("00_private_matter", "01_private_code_context", "03_supplier_switch"):
         r = _load(REPO / "src" / "apl_sidecar" / "examples" / ex / "receipt.json")
         errors = check(r, RECEIPT_SCHEMA)
         assert not errors, (ex, errors)
@@ -53,7 +53,7 @@ def test_schema_rejects_bad_receipt():
 
 def test_policy_caps_respected_by_examples():
     policy = _load(REPO / "src" / "apl_sidecar" / "spec" / "demo_policy_manifest.json")
-    for ex in ("00_private_matter", "01_private_code_context"):
+    for ex in ("00_private_matter", "01_private_code_context", "03_supplier_switch"):
         r = _load(REPO / "src" / "apl_sidecar" / "examples" / ex / "receipt.json")
         assert r["max_single_provider_exposure"] <= \
             policy["max_single_provider_exposure"], ex

@@ -38,7 +38,8 @@ def test_all_four_vectors_exist():
     assert len(list(TV.glob("*.json"))) == 4
 
 
-@pytest.mark.parametrize("ex", ["00_private_matter", "01_private_code_context"])
+@pytest.mark.parametrize("ex", ["00_private_matter", "01_private_code_context",
+                                "03_supplier_switch"])
 def test_example_tampered_receipt_fails(ex):
     with pytest.raises(VerifyError):
         _verifier_boot.verify_receipt(
@@ -51,7 +52,8 @@ def test_cli_reports_failure_message(capsys):
     assert FAIL_MESSAGE in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("ex", ["00_private_matter", "01_private_code_context"])
+@pytest.mark.parametrize("ex", ["00_private_matter", "01_private_code_context",
+                                "03_supplier_switch"])
 def test_mask_leak_check_passes(ex):
     assert mask.run(str(REPO / "src" / "apl_sidecar" / "examples" / ex)) == 0
 

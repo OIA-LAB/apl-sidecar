@@ -1,0 +1,23 @@
+# APL masking plan — guided_curated_p0 (user-declared, not auto-detected)
+task_type: supplier_switch
+
+# fields whose VALUES must never appear in any provider payload
+local_only_fields:
+  - company
+  - current_supplier
+  - switch_reason
+  - timeline
+  - volume_and_price
+  - shortlist
+  - walk_away_price
+
+# abstract task signals deliberately PRESERVED so answers stay useful
+preserved_task_signals:
+  - 材料類別（高頻銅箔基板用球形二氧化矽填料）
+  - 任務型態（技術規格比較表；價格與產能比較框架）
+  - 期望輸出（條列的規格項目、驗收文件清單、詢價注意事項）
+  - 品質要求（中性整理，不推薦特定廠商）
+
+payload_routing:
+  mock_provider_a: 技術規格比較表與驗收文件清單
+  mock_provider_b: 價格形成因素與產能概況的比較框架
