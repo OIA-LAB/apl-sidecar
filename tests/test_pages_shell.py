@@ -105,3 +105,63 @@ def test_the_shell_is_inside_the_public_claims_scan():
     from tests import test_public_claims
 
     assert SHELL in set(test_public_claims.public_files())
+
+
+class _Scope(HTMLParser):
+    """Collects <a href> inside id=scenarios, plus every element id, tag and text."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.ids: list[tuple[str, str]] = []
+        self.scenario_hrefs: list[str] = []
+        self.text: list[str] = []
+        self._stack: list[bool] = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        inside = (bool(self._stack) and self._stack[-1]) or attrs.get("id") == "scenarios"
+        if attrs.get("id") is not None:
+            self.ids.append((attrs["id"], tag))
+        if tag == "a" and inside:
+            self.scenario_hrefs.append(attrs["href"])
+        self._stack.append(inside)
+
+    def handle_endtag(self, tag):
+        if self._stack:
+            self._stack.pop()
+
+    def handle_data(self, data):
+        self.text.append(data)
+
+
+def _scope() -> _Scope:
+    parser = _Scope()
+    parser.feed(_source())
+    return parser
+
+
+def test_anchors_scenarios_container_and_repo_link_are_unique():
+    scope = _scope()
+    assert [i for i, _ in scope.ids].count("scenarios") == 1
+    assert scope.ids.count(("repo-link", "a")) == 1
+    assert [i for i, _ in scope.ids].count("repo-link") == 1
+    assert scope.scenario_hrefs == [
+        h for h in _hrefs() if h.startswith("app/local_playground/?scenario=")]
+    assert len(scope.scenario_hrefs) == 3
+    repo = [a for tag, a in _tags() if tag == "a" and a.get("id") == "repo-link"]
+    assert [a["href"] for a in repo] == [REPO_URL]
+
+
+def test_markup_is_static_only_no_handlers_and_no_form_controls():
+    for tag, attrs in _tags():
+        assert tag not in {"form", "input", "button", "textarea", "select"}, tag
+        for name in attrs:
+            assert not name.lower().startswith("on"), f"<{tag} {name}>"
+
+
+def test_wording_does_not_claim_offline_or_zero_network():
+    scope = _scope()
+    values = [v for _, attrs in _tags() for v in attrs.values() if v]
+    visible = " ".join(scope.text + values).lower()
+    for phrase in ("offline", "off-line", "離線", "零網路", "no network", "zero network"):
+        assert phrase not in visible, phrase
