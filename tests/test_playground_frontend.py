@@ -305,7 +305,8 @@ def test_cache_busting_version_is_shared():
 def _load_failure_branch(js: str) -> str:
     body = _function(js, "loadExample")
     start = body.index("} catch (err) {")
-    return body[start:body.index("DATA = data;")]
+    end = body.index("\n  }\n", start) + len("\n  }")  # the branch's closing brace
+    return body[start:end]
 
 
 def test_stale_step_three_is_dropped_by_a_stage_generation_counter():
@@ -333,7 +334,9 @@ def test_a_settled_scenario_removes_the_error_banner():
 
 def test_failed_load_resets_steps_selection_and_language_link():
     failure = _load_failure_branch(_js())
-    assert "if (seq !== LOAD_SEQ) return;" in failure
+    assert failure.startswith("} catch (err) {\n    if (seq !== LOAD_SEQ) return;")
+    assert failure.endswith("return;\n  }")
+    assert "DATA = data;" not in failure and "render()" not in failure
     assert "delete document.body.dataset.scenario;" in failure
     assert '$("#stage").hidden = true;' in failure
     assert "setStep(0);" in failure
