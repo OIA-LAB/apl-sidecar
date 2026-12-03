@@ -94,8 +94,8 @@ python -m http.server 8795 --bind 127.0.0.1 --directory /tmp/pagesroot
 ```
 
 Serving the parent directory puts the site under a sub-path, which is how a
-project site is hosted. Every link and resource path in the output is
-relative.
+project site is hosted. No link or resource path in the output starts with
+`/`; the only absolute URL is the repository link on the front page.
 
 ## Acceptance run
 
