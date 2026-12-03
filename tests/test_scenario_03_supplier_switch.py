@@ -67,7 +67,8 @@ def test_receipt_is_signed_with_the_scenario_key():
 def test_no_text_file_uses_characters_outside_the_bmp_or_cr():
     """JavaScript counts UTF-16 units, Python counts code points; keeping the
     fixture inside the BMP keeps both character counts identical."""
-    for path in SCENARIO.iterdir():
+    for name in sorted(_names(SCENARIO)):  # skips git-ignored local receipts
+        path = SCENARIO / name
         text = path.read_bytes().decode("utf-8")
         assert "\r" not in text, path.name
         assert all(ord(ch) <= 0xFFFF for ch in text), path.name
