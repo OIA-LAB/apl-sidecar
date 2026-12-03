@@ -107,3 +107,196 @@ def test_probe_failure_and_signature_result_are_pinned():
     ok_returns = re.findall(r'return[^;]*state: "ok"[^;]*;', body)
     assert len(ok_returns) == 1, \
         "the ok state may only be returned from the signature-result ternary"
+
+
+# ---------------------------------------------------------------- layout
+
+SCENARIO_IDS = ["00_private_matter", "01_private_code_context",
+                "03_supplier_switch"]
+FIXTURES = ["input.original.example.txt", "local_only.json",
+            "provider_a_payload.txt", "provider_b_payload.txt",
+            "receipt.json", "tampered_receipt.example.json", "view.json",
+            "mock_answer_a.txt", "mock_answer_b.txt",
+            "final_rehydrated_answer.txt"]
+RISK_WORDS = ("LOW", "MEDIUM", "HIGH", "N/A", "低風險", "中風險", "高風險")
+
+
+def _html() -> str:
+    return (APP / "index.html").read_text(encoding="utf-8")
+
+
+def _zh_block() -> str:
+    js = _js()
+    return js[js.index("\n  zh: {"):js.index("const T = I18N[LANG];")]
+
+
+def test_three_scenarios_are_offered_in_order():
+    assert re.findall(r'class="choice" data-ex="([^"]+)"', _html()) == SCENARIO_IDS
+
+
+def test_every_element_the_script_and_the_acceptance_run_rely_on_exists():
+    html = _html()
+    for element_id in (
+            "scenario-picker", "langswitch", "stage", "col-local", "col-outbound",
+            "original", "tab-a", "tab-b", "page-a", "page-b", "recv-a", "recv-b",
+            "step-1-btn", "step-2-btn", "step-3-btn", "step-1-panel",
+            "step-2-panel", "step-3-panel", "signals", "leak-result",
+            "rehydrated", "assessment-body", "verify-good", "verify-bad",
+            "verdict-card", "install-cmd", "back-to-site-row"):
+        assert html.count(f'id="{element_id}"') == 1, element_id
+    for selector in set(re.findall(r'\$\("#([A-Za-z0-9-]+)"\)', _js())):
+        if selector != "apl-error-banner":      # created by the script itself
+            assert f'id="{selector}"' in html, f"app.js uses #{selector}"
+
+
+def test_step_panels_start_hidden_and_later_steps_start_locked():
+    html = _html()
+    for number in (1, 2, 3):
+        assert f'<div class="panel" id="step-{number}-panel" hidden>' in html
+    assert 'id="step-1-btn">' in html
+    assert 'id="step-2-btn" disabled>' in html
+    assert 'id="step-3-btn" disabled>' in html
+    assert '<main id="stage" hidden>' in html
+    assert 'id="verdict-card" class="verdict-card" hidden>' in html
+
+
+def test_set_step_drives_panels_buttons_and_the_body_marker():
+    body = _squash(_function(_js(), "setStep"))
+    assert "document.body.dataset.step = String(n);" in body
+    assert '$("#step-" + i + "-panel").hidden = n < i;' in body
+    assert '$("#step-" + i + "-btn").disabled = n < i - 1;' in body
+    assert "document.body.dataset.scenario = EX;" in _function(_js(), "render")
+
+
+def test_fixture_list_seen_by_the_asset_tests_is_the_full_set():
+    """tests/test_playground_assets.py and the wheel smoke derive the files to
+    probe from this exact source pattern; a fetch written any other way would
+    silently drop out of those checks."""
+    assert re.findall(r'dir \+ "([^"]+)"', _js()) == FIXTURES
+
+
+def test_scenario_param_is_whitelisted_against_the_buttons():
+    js = _js()
+    body = _squash(_function(js, "initialScenario"))
+    assert 'PARAMS.get("scenario")' in body
+    assert "SCENARIOS.includes(requested) ? requested : DEFAULT_SCENARIO" in body
+    assert 'const DEFAULT_SCENARIO = "00_private_matter";' in js
+
+
+def test_a_slow_scenario_response_cannot_overwrite_a_newer_choice():
+    body = _function(_js(), "loadExample")
+    assert "const seq = ++LOAD_SEQ;" in body
+    assert body.count("if (seq !== LOAD_SEQ) return;") == 2
+    failure = body[body.index("catch (err)"):body.index("EX = ex;")]
+    assert '$("#stage").hidden = true;' in failure
+    assert "showErrorBanner(" in failure
+
+
+def test_language_link_keeps_scenario_and_from_and_is_query_only():
+    js = _js()
+    body = _squash(_function(js, "langHref"))
+    assert 'q.set("lang", lang);' in body
+    assert 'q.set("scenario", EX || initialScenario());' in body
+    assert 'if (FROM_SITE) q.set("from", "site");' in body
+    assert 'return "?" + q.toString();' in body
+    for absolute in ("location.pathname", "location.href", "location.origin"):
+        assert absolute not in js, absolute
+
+
+def test_back_link_exists_only_for_visitors_from_the_site():
+    js, html = _js(), _html()
+    assert 'href="../../"' not in html, "the back link must not be static"
+    assert 'const FROM_SITE = PARAMS.get("from") === "site";' in js
+    assert 'const BASE = "../../";' in js
+    body = _squash(_function(js, "renderBackLink"))
+    assert body.index("if (!FROM_SITE) return;") \
+        < body.index('a.setAttribute("href", BASE);')
+
+
+def test_no_root_absolute_paths_in_markup_or_script():
+    for value in re.findall(r'(?:href|src)="([^"]*)"', _html()):
+        assert not value.startswith("/"), value
+    js = _js()
+    assert 'setAttribute("href", "/' not in js
+    assert 'fetch("/' not in js
+
+
+def test_install_entry_is_plain_text_and_names_only_published_commands():
+    html = _html()
+    block = re.search(r'<pre class="cmd" id="install-cmd">(.*?)</pre>', html, re.DOTALL)
+    assert block and block.group(1).split() == [
+        "pip", "install", "apl-sidecar", "apl", "demo"]
+    section = html[html.index('id="install"'):html.index("<footer")]
+    assert "<a " not in section
+    assert "apl playground" not in html
+    assert "apl playground" not in _zh_block()
+
+
+def test_pages_safe_copy_replaces_the_network_wording():
+    text = (_html() + _js()).lower()
+    for phrase in ("offline", "zero network", "no network", "零網路", "離線"):
+        assert phrase not in text, phrase
+    html = _squash(_html())
+    assert "runs in your browser" in html
+    assert "it contacts no model provider and no third-party origin" in html
+    assert "不連線任何模型供應商或第三方網域" in _zh_block()
+
+
+def test_claim_discipline_strings_in_both_languages():
+    html = _squash(_html())
+    zh = _zh_block()
+    assert "user-guided masking and curated provider payloads" in html
+    assert "it does not claim zero leakage" in html
+    assert "人工引導遮罩與策展 payload" in zh
+    assert "不宣稱零洩漏" in zh
+    assert "範例本文為英文證物" not in _js()
+    assert "The masking plan for this scenario is manually curated." in html
+    assert "本情境的遮罩方案為人工策展" in zh
+
+
+def test_every_translatable_element_has_a_chinese_string():
+    zh = _zh_block()
+    keys = set(re.findall(r'data-i18n(?:-html)?="([A-Za-z0-9]+)"', _html()))
+    assert len(keys) > 30
+    missing = sorted(k for k in keys
+                     if not re.search(rf"^\s+{k}: ", zh, re.MULTILINE))
+    assert not missing, missing
+
+
+def test_every_scenario_has_story_copy_in_both_languages():
+    js = _js()
+    for scenario in SCENARIO_IDS:
+        assert js.count(f'"{scenario}": {{') == 2, scenario
+
+
+def test_unassessed_scenarios_never_borrow_a_risk_level():
+    js = _js()
+    body = _function(js, "renderAssessment")
+    assert 'a.status === "assessed"' in body
+    assert "T.notAssessed" in body and "T.notAssessedSub" in body
+    assert 'notAssessed: "Not assessed",' in js
+    assert 'notAssessed: "未評估",' in js
+    assert "類別層級意圖仍可見" in js
+    for line in js.splitlines():
+        if "notAssessed" in line and ":" in line:
+            assert not any(word in line for word in RISK_WORDS), line
+
+
+def test_highlight_uses_the_term_file_then_the_latin_fallback():
+    js = _js()
+    assert "VIEW.highlight_terms || sensitiveTokens(localOnly)" in js
+    body = _function(js, "highlight")
+    assert "matchAll" in body and "esc(m[0])" in body
+
+
+def test_css_keeps_text_case_and_meets_the_touch_target_floor():
+    css = _css()
+    assert "text-transform" not in css, "innerText would stop matching the copy"
+    assert re.search(r"button\s*{[^}]*min-height:44px;[^}]*min-width:44px;", css)
+    assert "@media (max-width:760px)" in css
+    assert "[hidden] { display:none !important; }" in css
+
+
+def test_cache_busting_version_is_shared():
+    versions = re.findall(r"(?:style\.css|app\.js)\?v=(\d+)", _html())
+    assert len(versions) == 2 and len(set(versions)) == 1

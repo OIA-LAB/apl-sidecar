@@ -1,15 +1,26 @@
 "use strict";
-/* APL Sidecar local playground — offline; loads example fixtures from this
- * repo via the local server started by `apl playground`.
- * Three-act narrative: problem -> mechanism -> proof.
- * Bilingual: default English, `?lang=zh` for Traditional Chinese (UI chrome
- * only — the example fixtures themselves are English evidence artifacts).
+/* APL Sidecar playground — one static front end, two deliveries: the local
+ * server started by `apl playground`, and a static site assembled from the
+ * same files. It calls no model and no third-party origin; it only fetches
+ * the example fixtures and public keys published next to it
+ * (../../examples and ../../spec).
+ * Layout: two columns (local task | what each provider receives), then three
+ * steps unlocked in order, then the receipt proof.
+ * Bilingual UI chrome: English by default, `?lang=zh` for Traditional
+ * Chinese. Fixture text stays in each scenario's own language.
+ * URL parameters: `lang`, `scenario` (preselects a scenario id), `from`
+ * (`from=site` adds a link back to the site's front page).
  * Verification is REAL: canonical hash + Ed25519 via WebCrypto. */
 
 const $ = s => document.querySelector(s);
 const BASE = "../../";
-const LANG = new URLSearchParams(location.search).get("lang") === "zh" ? "zh" : "en";
-let EX = null, RECEIPT = null, TAMPERED = null;
+const PARAMS = new URLSearchParams(location.search);
+const LANG = PARAMS.get("lang") === "zh" ? "zh" : "en";
+const FROM_SITE = PARAMS.get("from") === "site";
+const SCENARIOS = [...document.querySelectorAll(".choice")].map(b => b.dataset.ex);
+const DEFAULT_SCENARIO = "00_private_matter";
+let EX = null, DATA = null, VIEW = null, RECEIPT = null, TAMPERED = null;
+let STEP = 0, LOAD_SEQ = 0, VERIFY_SEQ = 0;
 
 /* ------------------------------- i18n ------------------------------- */
 const I18N = {
@@ -25,54 +36,70 @@ const I18N = {
       "Verify on your own machine instead: pip install apl-sidecar, then run " +
       "apl verify on the receipt file.",
     tamperNote: " — this copy differs from the real receipt by one number.",
-    ofOriginal: p => `<b>${p}</b> of the original`,
+    provider: key => `Provider ${key}`,
     sees: (name, p) => `${name} sees <b>${p}</b>`,
+    charsOf: (n, p) => `${n.toLocaleString()} characters — <b>${p}</b> of the original`,
     goodConsequence: (worst, n) =>
       `Worst single provider: ${worst} of the characters — and none of the ` +
       `${n} sensitive fields. No single provider saw the full task context.`,
     sumLocal: n => `${n} fields — only their SHA-256 fingerprints enter the receipt.`,
     chars: n => ` (${n.toLocaleString()} characters)`,
     fieldsOnly: n => `${n} (fingerprints only)`,
+    leakOk: (values, terms) => terms
+      ? `Leak check passed: none of the ${values} local-only values and none of ` +
+        `the ${terms} marked terms appears verbatim in either payload.`
+      : `Leak check passed: none of the ${values} local-only values appears ` +
+        `verbatim in either payload.`,
+    leakFound: n => `Leak check FAILED: ${n} verbatim match(es) found in the payloads.`,
+    residualRisk: "Residual disclosure risk:",
+    assessFixed: "A fixed value the engine carries for this one reference " +
+      "scenario — not a calibrated probability, and not an analysis of your own tasks.",
+    notAssessed: "Not assessed",
+    notAssessedSub: "The engine carries a fixed assessment for one reference " +
+      "scenario only. No risk level is shown for this scenario.",
+    backToSite: "Install guide and source code",
   },
   zh: {
-    kicker: "APL Sidecar · 本機遊樂場 · 離線 · 免金鑰 · 零網路",
+    kicker: "APL Sidecar · 遊樂場 · 在你的瀏覽器裡執行 · 免金鑰 · 不呼叫任何模型",
     hook: "AI 的無痕模式。",
     lead: "開無痕視窗，藏不住你的 prompt 洩漏了什麼：整包貼進一個 AI 對話框，" +
           "<b>那家供應商就看到了 100%</b>。APL 以最小暴露開場——" +
           "<b>沒有任何一家看得到全貌</b>——並簽發一張可驗證的收據。",
-    tryWith: "選個場景試：",
+    tryWith: "選個情境試：",
     ex00: "機密併購案",
     ex01: "私有 repo 與 bug",
-    skip: "直接跳到證明 ↓",
-    withoutTitle: "不用 APL",
-    withoutSub: "平常的做法：整包貼進同一個對話框",
+    ex03: "替代供應商評估",
+    colLocalTitle: "原始任務（本地）",
+    colLocalSub: "平常的做法：這一整份貼進同一個對話框",
     withoutMeter: "單一供應商看到你任務的 <b>100%</b>",
-    withTitle: "用 APL",
-    withSub: "同一個任務，切分後——機密欄位不出機器",
-    act2Title: "切分是怎麼發生的",
-    act2Sub: "五步，全在你的機器上。想看原文就展開卡片，不想看讀一行摘要就夠。",
-    c1Title: "完整任務",
-    tagSensitive: "敏感",
-    c1Details: "顯示原始輸入（機密部分已標紅）",
-    c2Title: "機密欄位進本機保險箱",
+    colOutTitle: "外部 AI 實際收到的內容",
+    colOutSub: "同一個任務，經 APL 切分——每家供應商各一頁",
+    tabA: "供應商 A",
+    tabB: "供應商 B",
+    stepsTitle: "三個步驟，依序進行",
+    stepsSub: "每一步解鎖下一步。這一頁不會呼叫任何模型。",
+    step1Btn: "分析揭露",
+    step2Btn: "確認出站",
+    step3Btn: "執行任務",
+    curatedNote: "本情境的遮罩方案為人工策展。",
+    localTitle: "只留在本機的欄位",
     tagNever: "永不出境",
     c2Details: "顯示 local-only 欄位原值",
-    c3Title: "每家供應商只拿到一片抽象切片",
-    c3Line: "兩個有用、答得出來的問題——但機密已經抽掉。",
+    signalsTitle: "刻意保留的任務訊號",
+    signalsSub: "這些訊號仍會讓供應商看到，回答才有用。",
     aSees: "供應商 A 看到",
     bSees: "供應商 B 看到",
     aDetails: "顯示 payload A",
     bDetails: "顯示 payload B",
-    c4Title: "供應商作答",
-    tagMock: "mock · 離線",
-    c4Line: "以 fixture 回應代替真模型——零網路、零金鑰。",
-    runBtn: "執行 mock providers",
+    leakNote: "僅做完全相符的字串比對：改寫過或部分的揭露不在偵測範圍。",
+    tagMock: "mock · 固定回覆",
+    c4Line: "以固定的範例回覆代替真模型——不呼叫任何模型、不使用任何金鑰。",
     ansA: "Mock 回答 A",
     ansB: "Mock 回答 B",
     c5Title: "你的機器把真正的答案拼回來",
     tagRehydrate: "本機重組",
     c5Line: "泛用建議＋你的保險箱＝一份沒有任何供應商看過的完整方案。",
-    c5Details: "顯示重組後的完整答案",
+    assessTitle: "重建評估",
     act3Title: "憑什麼相信這些？",
     act3Sub: "因為每次執行都簽發收據：誰看了什麼、看了多少、留在本機的欄位指紋——" +
              "Ed25519 簽章。下面的驗證<b>就在你的瀏覽器裡現場計算</b>（WebCrypto）。" +
@@ -81,9 +108,13 @@ const I18N = {
     btnBad: "驗證「被竄改」的副本",
     hint: "被竄改的副本只差<b>一個數字</b>。這就夠了。",
     receiptDetails: "完整收據 JSON",
-    footer: "所有範例內容皆為虛構（範例本文為英文證物，不翻譯）。P0 採用人工引導遮罩與" +
-            "策展 payload——自動語意切分是 roadmap 項目，不是 P0 宣稱。APL 呈現的是" +
-            "<b>什麼離開了本機</b>；不宣稱零洩漏、不宣稱供應商不留存、不宣稱匿名。",
+    installTitle: "在自己的電腦上執行",
+    installNote: "需要 Python 3.11 以上。第二行指令會以 mock 供應商重播一個內建的虛構情境，" +
+                 "並寫出一張你可以自己驗證的收據。",
+    footer: "所有範例內容皆為虛構；範例本文維持各情境原本的語言，切換介面語言時不翻譯。" +
+            "P0 採用人工引導遮罩與策展 payload——自動語意切分是 roadmap 項目，不是 P0 宣稱。" +
+            "APL 呈現的是<b>什麼離開了本機</b>；不宣稱零洩漏、不宣稱供應商不留存、不宣稱匿名。" +
+            "本頁只向提供本頁的同一個伺服器讀取頁面檔與範例檔；不連線任何模型供應商或第三方網域。",
     verifying: "正在你的瀏覽器裡驗證…",
     verdictOk: "✓ 簽章驗證通過。收據鏈有效。",
     verdictOkSub: "剛剛在本機用 WebCrypto 重算 canonical hash 並驗 Ed25519 簽章。",
@@ -92,14 +123,26 @@ const I18N = {
     verdictUnsupportedSub: "兩顆按鈕在這裡都不顯示通過或失敗。請改在自己的電腦上驗證：" +
       "pip install apl-sidecar，再對收據檔執行 apl verify。",
     tamperNote: "——這份副本與真收據只差一個數字。",
-    ofOriginal: p => `原文的 <b>${p}</b>`,
+    provider: key => `供應商 ${key}`,
     sees: (name, p) => `${name} 看到 <b>${p}</b>`,
+    charsOf: (n, p) => `${n.toLocaleString()} 字元——原文的 <b>${p}</b>`,
     goodConsequence: (worst, n) =>
       `最壞的單一供應商也只拿到 ${worst} 的字元——而且 ${n} 個機密欄位一個都沒拿到。` +
       `沒有任何一家看到完整任務。`,
     sumLocal: n => `${n} 個欄位——收據裡只有它們的 SHA-256 指紋。`,
     chars: n => `（${n.toLocaleString()} 字元）`,
     fieldsOnly: n => `${n}（僅指紋）`,
+    leakOk: (values, terms) => terms
+      ? `洩漏檢查通過：${values} 個 local-only 值與 ${terms} 個標記詞，` +
+        `都沒有以原文出現在任何一份 payload。`
+      : `洩漏檢查通過：${values} 個 local-only 值都沒有以原文出現在任何一份 payload。`,
+    leakFound: n => `洩漏檢查未通過：在 payload 中找到 ${n} 處原文相符。`,
+    residualRisk: "殘餘揭露風險：",
+    assessFixed: "這是引擎為這一個參考情境內建的固定值（說明原文為英文；大意：具名的敏感細節" +
+      "留在本機，但類別層級意圖仍可見於每一家供應商）。它不是校準過的機率，也不是對你自己任務的分析。",
+    notAssessed: "未評估",
+    notAssessedSub: "引擎只為一個參考情境內建固定評估；本情境不顯示任何風險等級。",
+    backToSite: "安裝說明與原始碼",
   },
 };
 const T = I18N[LANG];
@@ -122,6 +165,16 @@ const STORY = {
       sumA: "A minimal bug repro — a 10-line snippet and one error, nothing else.",
       sumB: "A generic API-documentation task — no codebase, no internals.",
     },
+    "03_supplier_switch": {
+      bad: "The provider now holds your company name, who your current " +
+           "supplier is, the cost target, the switch timeline, volume and " +
+           "unit price, the internal shortlist, and your walk-away price. " +
+           "In one paste.",
+      sumOriginal: "A full internal working file for replacing a supplier " +
+                   "(fixture text is in Traditional Chinese).",
+      sumA: "A materials-specification task — no company, no current supplier, no switch plan.",
+      sumB: "A price-and-capacity framework task — no volume, no unit price, no timeline.",
+    },
   },
   zh: {
     "00_private_matter": {
@@ -138,16 +191,68 @@ const STORY = {
       sumA: "最小 bug 重現——10 行片段加一條錯誤訊息，其他什麼都沒有。",
       sumB: "一個泛用的 API 文件任務——沒有 codebase、沒有內部細節。",
     },
+    "03_supplier_switch": {
+      bad: "那家供應商現在握有你的公司名稱、現有供應商是誰、降價目標、替換時程、" +
+           "用量與單價、內部初選名單，還有談判底線。一次貼上，全部奉上。",
+      sumOriginal: "一份替代供應商評估的完整內部工作檔。",
+      sumA: "一個材料技術規格的整理任務——沒有公司名稱、沒有現有供應商、沒有替換計畫。",
+      sumB: "一個價格與產能比較框架的整理任務——沒有用量、沒有單價、沒有時程。",
+    },
   },
 };
 
+/* --------------------------- URL parameters --------------------------- */
+function initialScenario() {
+  const requested = PARAMS.get("scenario");
+  return SCENARIOS.includes(requested) ? requested : DEFAULT_SCENARIO;
+}
+
+/* Query-only relative link: keeps the current path whatever sub-path the
+ * site is mounted on, and carries scenario + from across a language switch. */
+function langHref(lang) {
+  const q = new URLSearchParams();
+  q.set("lang", lang);
+  q.set("scenario", EX || initialScenario());
+  if (FROM_SITE) q.set("from", "site");
+  return "?" + q.toString();
+}
+
+function renderLangSwitch() {
+  const item = (lang, label) => {
+    if (lang === LANG) {
+      const b = document.createElement("b");
+      b.textContent = label;
+      return b;
+    }
+    const a = document.createElement("a");
+    a.id = "lang-link";
+    a.setAttribute("href", langHref(lang));
+    a.textContent = label;
+    return a;
+  };
+  const box = $("#langswitch");
+  box.textContent = " · ";
+  box.append(item("en", "EN"), " / ", item("zh", "中文"));
+}
+
+/* Only a visitor who arrived from the site's front page gets a way back to
+ * it. Under `apl playground` the server root redirects here, so the link
+ * would lead nowhere and is not rendered. */
+function renderBackLink() {
+  if (!FROM_SITE) return;
+  const a = document.createElement("a");
+  a.id = "back-to-site";
+  a.setAttribute("href", BASE);
+  a.textContent = T.backToSite;
+  const row = $("#back-to-site-row");
+  row.replaceChildren(a);
+  row.hidden = false;
+}
+
 function applyLang() {
   document.documentElement.lang = LANG === "zh" ? "zh-Hant" : "en";
-  // language switch (present in both languages)
-  const here = location.pathname;
-  $("#langswitch").innerHTML = LANG === "zh"
-    ? ` · <a href="${here}">EN</a> / <b>中文</b>`
-    : ` · <b>EN</b> / <a href="${here}?lang=zh">中文</a>`;
+  document.body.dataset.lang = LANG;
+  renderLangSwitch();
   if (LANG === "en") return;  // English static text is already in the HTML
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const key = el.dataset.i18n;
@@ -257,6 +362,9 @@ async function verifyReceipt(receipt) {
 const esc = t => String(t ?? "").replace(/[&<>"]/g,
   c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+/* Fallback for scenarios without highlight_terms.json: Latin word tokens
+ * taken from the local-only values. It does not mark CJK text, which is why
+ * a CJK scenario must ship its own term list. */
 function sensitiveTokens(localOnly) {
   const stop = new Set(["with", "from", "that", "this", "their", "before",
     "which", "believed", "signed", "local", "receipt", "value", "notes",
@@ -271,14 +379,38 @@ function sensitiveTokens(localOnly) {
   }
   return [...toks].sort((a, b) => b.length - a.length);
 }
+
+/* Marks every occurrence of every term. Matching runs on the raw text in a
+ * single pass (longest term first) and each piece is escaped afterwards, so a
+ * term may contain HTML or regex metacharacters and marks never nest. */
 function highlight(text, tokens) {
-  const OPEN = "@@APL_MARK@@", CLOSE = "@@APL_END@@"; // survive esc()'d text
-  let html = esc(text);
-  for (const t of tokens) {
-    const re = new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g");
-    html = html.replace(re, m => OPEN + m + CLOSE);
+  const needles = [...new Set(tokens)].filter(t => t)
+    .sort((a, b) => b.length - a.length);
+  if (!needles.length) return esc(text);
+  const re = new RegExp(needles.map(
+    t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
+  let html = "", last = 0;
+  for (const m of text.matchAll(re)) {
+    html += esc(text.slice(last, m.index)) + "<mark>" + esc(m[0]) + "</mark>";
+    last = m.index + m[0].length;
   }
-  return html.replaceAll(OPEN, "<mark>").replaceAll(CLOSE, "</mark>");
+  return html + esc(text.slice(last));
+}
+
+/* Same rule as tests/test_scenario_leak_strict.py: exact substring, case-
+ * insensitive, no length floor, over local-only values and marked terms. */
+function leakCheck(localOnly, terms, payloads) {
+  const needles = Object.values(localOnly)
+    .map(v => (typeof v === "string" ? v : String(v)))
+    .concat(terms || [])
+    .map(v => v.trim().toLowerCase())
+    .filter(v => v);
+  const lowered = payloads.map(p => p.toLowerCase());
+  let hits = 0;
+  for (const needle of needles)
+    for (const text of lowered)
+      if (text.includes(needle)) hits += 1;
+  return hits;
 }
 
 /* ------------------------------ UI flow ------------------------------ */
@@ -289,51 +421,133 @@ function meterHTML(label, ratio) {
     <div class="bar"><i style="width:${Math.min(ratio * 100, 100)}%"></i></div></div>`;
 }
 
-async function loadExample(ex) {
-  EX = ex;
-  document.querySelectorAll(".choice").forEach(b =>
-    b.classList.toggle("sel", b.dataset.ex === ex));
-  const story = STORY[LANG][ex];
+function showTab(key) {
+  for (const k of ["a", "b"]) {
+    $("#tab-" + k).classList.toggle("sel", k === key);
+    $("#tab-" + k).setAttribute("aria-selected", String(k === key));
+    $("#page-" + k).hidden = k !== key;
+  }
+}
+
+/* Steps unlock in order: 0 = none yet, 1..3 = that many steps done. */
+function setStep(n) {
+  STEP = n;
+  document.body.dataset.step = String(n);
+  for (const i of [1, 2, 3]) {
+    $("#step-" + i + "-panel").hidden = n < i;
+    $("#step-" + i + "-btn").disabled = n < i - 1;
+    $("#step-" + i).classList.toggle("done", n >= i);
+  }
+}
+
+async function fetchScenario(ex) {
   const dir = "examples/" + ex + "/";
-  const original = await ftext(dir + "input.original.example.txt");
-  const localOnly = await fjson(dir + "local_only.json");
-  const payloadA = await ftext(dir + "provider_a_payload.txt");
-  const payloadB = await ftext(dir + "provider_b_payload.txt");
-  RECEIPT = await fjson(dir + "receipt.json");
-  TAMPERED = await fjson(dir + "tampered_receipt.example.json");
+  const [original, localOnly, payloadA, payloadB, receipt, tampered, view] =
+    await Promise.all([
+      ftext(dir + "input.original.example.txt"),
+      fjson(dir + "local_only.json"),
+      ftext(dir + "provider_a_payload.txt"),
+      ftext(dir + "provider_b_payload.txt"),
+      fjson(dir + "receipt.json"),
+      fjson(dir + "tampered_receipt.example.json"),
+      fjson(dir + "view.json"),
+    ]);
+  return { original, localOnly, payloadA, payloadB, receipt, tampered, view };
+}
 
-  /* ---- Act 1: the comparison ---- */
-  $("#bad-consequence").textContent = story.bad;
-  const worst = RECEIPT.max_single_provider_exposure;
-  $("#good-meters").innerHTML = RECEIPT.single_provider_exposure.map(e =>
-    meterHTML(e.provider_id.replace("mock_", ""), e.exposure_ratio)).join("");
-  $("#good-consequence").textContent =
-    T.goodConsequence(pct(worst), RECEIPT.local_only_hashes.length);
-  $("#compare").hidden = false;
+/* Fetch everything first, render only when all of it arrived: a failed
+ * fixture shows the error banner and no half-filled stage. LOAD_SEQ makes
+ * the last scenario the visitor picked win when responses arrive out of
+ * order. */
+async function loadExample(ex) {
+  const seq = ++LOAD_SEQ;
+  let data;
+  try {
+    data = await fetchScenario(ex);
+  } catch (err) {
+    if (seq !== LOAD_SEQ) return;
+    $("#stage").hidden = true;
+    delete document.body.dataset.scenario;
+    showErrorBanner(String(err).slice(0, 120));
+    return;
+  }
+  if (seq !== LOAD_SEQ) return;
+  EX = ex;
+  DATA = data;
+  VIEW = data.view;
+  RECEIPT = data.receipt;
+  TAMPERED = data.tampered;
+  VERIFY_SEQ += 1;  // drop a verdict still in flight for the previous scenario
+  render();
+}
 
-  /* ---- Act 2: the mechanism ---- */
-  const tokens = sensitiveTokens(localOnly);
+function renderAssessment() {
+  const a = VIEW.assessment || {};
+  $("#assessment-body").innerHTML = a.status === "assessed"
+    ? `<p class="risk">${esc(T.residualRisk)} <b>${esc(a.residual_risk)}</b></p>` +
+      `<p class="risk-note">${esc(a.residual_risk_note)}</p>` +
+      `<p class="one-liner">${esc(T.assessFixed)}</p>`
+    : `<p class="risk"><b>${esc(T.notAssessed)}</b></p>` +
+      `<p class="one-liner">${esc(T.notAssessedSub)}</p>`;
+}
+
+function render() {
+  const { original, localOnly, payloadA, payloadB } = DATA;
+  const story = STORY[LANG][EX];
+  document.querySelectorAll(".choice").forEach(b =>
+    b.classList.toggle("sel", b.dataset.ex === EX));
+  renderLangSwitch();
+
+  /* ---- two columns ---- */
+  const terms = VIEW.highlight_terms || sensitiveTokens(localOnly);
   $("#sum-original").textContent = story.sumOriginal + T.chars(original.length);
-  $("#original").innerHTML = highlight(original, tokens);
-  $("#sum-local").textContent = T.sumLocal(Object.keys(localOnly).length);
-  $("#vault").innerHTML = Object.keys(localOnly).map(
-    k => `<span>🔒 ${esc(k)}</span>`).join("");
-  $("#localonly").textContent = Object.entries(localOnly)
-    .map(([k, v]) => k + ":\n  " + v).join("\n\n");
+  $("#original").innerHTML = highlight(original, terms);
+  $("#bad-consequence").textContent = story.bad;
+  const exposure = Object.fromEntries(RECEIPT.single_provider_exposure.map(
+    e => [e.provider_id, e.exposure_ratio]));
+  $("#meter-a").innerHTML = meterHTML(T.provider("A"), exposure.mock_provider_a);
+  $("#meter-b").innerHTML = meterHTML(T.provider("B"), exposure.mock_provider_b);
   $("#sum-a").textContent = story.sumA;
   $("#sum-b").textContent = story.sumB;
+  $("#recv-a").textContent = payloadA;
+  $("#recv-b").textContent = payloadB;
+  $("#good-consequence").textContent = T.goodConsequence(
+    pct(RECEIPT.max_single_provider_exposure), RECEIPT.local_only_hashes.length);
+  showTab("a");
+
+  /* ---- step 1: analyze disclosure ---- */
+  $("#sum-local").textContent = T.sumLocal(VIEW.local_only_fields.length);
+  $("#vault").innerHTML = VIEW.local_only_fields.map(
+    k => `<span>${esc(k)}</span>`).join("");
+  $("#localonly").textContent = Object.entries(localOnly)
+    .map(([k, v]) => k + ":\n  " + v).join("\n\n");
+  $("#signals").innerHTML = VIEW.preserved_task_signals.map(
+    s => `<li>${esc(s)}</li>`).join("");
+
+  /* ---- step 2: confirm what leaves ---- */
+  const n = original.length;
+  const routing = VIEW.payload_routing || {};
+  $("#route-a").textContent = routing.mock_provider_a || "";
+  $("#route-b").textContent = routing.mock_provider_b || "";
   $("#payload-a").textContent = payloadA;
   $("#payload-b").textContent = payloadB;
-  const n = original.length;
-  const ra = payloadA.length / n, rb = payloadB.length / n;
-  $("#exp-a-label").innerHTML = T.ofOriginal(pct(ra));
-  $("#exp-b-label").innerHTML = T.ofOriginal(pct(rb));
-  $("#exp-a").style.width = Math.min(ra * 100, 100) + "%";
-  $("#exp-b").style.width = Math.min(rb * 100, 100) + "%";
-  $("#answers").hidden = true;
-  $("#c-rehydrate").hidden = true;
+  $("#exp-a-label").innerHTML = T.charsOf(payloadA.length, pct(payloadA.length / n));
+  $("#exp-b-label").innerHTML = T.charsOf(payloadB.length, pct(payloadB.length / n));
+  $("#exp-a").style.width = Math.min(payloadA.length / n * 100, 100) + "%";
+  $("#exp-b").style.width = Math.min(payloadB.length / n * 100, 100) + "%";
+  const hits = leakCheck(localOnly, VIEW.highlight_terms, [payloadA, payloadB]);
+  const leak = $("#leak-result");
+  leak.className = hits ? "leak bad" : "leak ok";
+  leak.textContent = hits ? T.leakFound(hits) : T.leakOk(
+    Object.keys(localOnly).length, (VIEW.highlight_terms || []).length);
 
-  /* ---- Act 3: the proof ---- */
+  /* ---- step 3: filled when the visitor runs it ---- */
+  $("#answer-a").textContent = "";
+  $("#answer-b").textContent = "";
+  $("#rehydrated").textContent = "";
+
+  /* ---- assessment + proof ---- */
+  renderAssessment();
   $("#receiptmeta").innerHTML = [
     ["task", RECEIPT.task_type],
     ["masking_level", RECEIPT.masking_level],
@@ -343,23 +557,29 @@ async function loadExample(ex) {
   ].map(([k, v]) => `<div><b>${esc(k)}</b>: ${esc(String(v))}</div>`).join("");
   $("#receipt").textContent = JSON.stringify(RECEIPT, null, 2);
   const card = $("#verdict-card");
-  card.hidden = true; card.className = "verdict-card";
+  card.hidden = true;
+  card.className = "verdict-card";
+  card.textContent = "";
 
-  $("#act2").hidden = false;
-  $("#act3").hidden = false;
+  setStep(0);
+  $("#stage").hidden = false;
+  document.body.dataset.scenario = EX;
 }
 
-async function runMock() {
+async function runStep3() {
+  const seq = LOAD_SEQ;
   const dir = "examples/" + EX + "/";
-  $("#answer-a").textContent = await ftext(dir + "mock_answer_a.txt");
-  $("#answer-b").textContent = await ftext(dir + "mock_answer_b.txt");
-  $("#answers").hidden = false;
-  $("#rehydrated").textContent = await ftext(dir + "final_rehydrated_answer.txt");
-  $("#c-rehydrate").hidden = false;
-  $("#c-rehydrate").scrollIntoView({ behavior: "smooth", block: "center" });
+  const [answerA, answerB, rehydrated] = await Promise.all([
+    ftext(dir + "mock_answer_a.txt"),
+    ftext(dir + "mock_answer_b.txt"),
+    ftext(dir + "final_rehydrated_answer.txt"),
+  ]);
+  if (seq !== LOAD_SEQ) return;  // the scenario changed while loading
+  $("#answer-a").textContent = answerA;
+  $("#answer-b").textContent = answerB;
+  $("#rehydrated").textContent = rehydrated;
+  setStep(3);
 }
-
-let VERIFY_SEQ = 0;
 
 async function showVerdict(receipt, tampered) {
   const seq = ++VERIFY_SEQ;
@@ -413,13 +633,20 @@ window.addEventListener("unhandledrejection", e =>
   showErrorBanner(String(e.reason).slice(0, 120)));
 
 document.querySelectorAll(".choice").forEach(b =>
-  b.addEventListener("click", () => loadExample(b.dataset.ex)
-    .catch(err => showErrorBanner(String(err).slice(0, 120)))));
-$("#run").addEventListener("click", runMock);
+  b.addEventListener("click", () => loadExample(b.dataset.ex)));
+document.querySelectorAll(".tab").forEach(b =>
+  b.addEventListener("click", () => showTab(b.dataset.tab)));
+$("#step-1-btn").addEventListener("click", () => setStep(Math.max(STEP, 1)));
+$("#step-2-btn").addEventListener("click", () => {
+  if (STEP >= 1) setStep(Math.max(STEP, 2));
+});
+$("#step-3-btn").addEventListener("click", () => {
+  if (STEP >= 2) runStep3().catch(err => showErrorBanner(String(err).slice(0, 120)));
+});
 $("#verify-good").addEventListener("click", () => showVerdict(RECEIPT, false));
 $("#verify-bad").addEventListener("click", () => showVerdict(TAMPERED, true));
 
-/* first paint: apply language, never show an empty stage */
+/* first paint: apply language, then load the requested (or default) scenario */
 applyLang();
-loadExample("00_private_matter").catch(err =>
-  showErrorBanner(String(err).slice(0, 120)));
+renderBackLink();
+loadExample(initialScenario());
