@@ -165,3 +165,12 @@ def test_wording_does_not_claim_offline_or_zero_network():
     visible = " ".join(scope.text + values).lower()
     for phrase in ("offline", "off-line", "離線", "零網路", "no network", "zero network"):
         assert phrase not in visible, phrase
+
+
+def test_it_names_intent_isolation_and_says_the_replies_are_mock():
+    source = re.sub(r"\s+", " ", _source())
+    assert "意圖隔離" in source and "intent isolation" in source
+    assert "預先寫好的示範文字（mock）" in source
+    assert "pre-written sample text (mock)" in source
+    assert "不保證意圖無法被重建" in source
+    assert "does not guarantee that intent cannot be reconstructed" in source

@@ -16,6 +16,7 @@
   h2 { font-size:17px; margin:30px 0 4px; }
   .en { color:var(--mut); font-size:14px; margin:0; }
   header .en { color:#c4d4e4; font-size:15px; }
+  header .lead { margin:16px 0 2px; }
   ul { list-style:none; margin:12px 0 0; padding:0; }
   li { margin:0 0 10px; }
   a.entry { display:block; min-height:44px; padding:12px 16px; border-radius:10px;
@@ -36,6 +37,8 @@
 <header><div>
   <h1>把任務交給 AI 之前，先看清楚送出去的是什麼。</h1>
   <p class="en" lang="en">See what leaves your machine before you hand a task to an AI.</p>
+  <p class="lead">APL 的做法是<b>意圖隔離</b>：把一件任務拆成幾份、交給不同的 AI，每一家只拿到片段。</p>
+  <p class="en" lang="en">APL's approach is <b>intent isolation</b>: one task is split into pieces for different AI services, so each one receives only a fragment.</p>
 </div></header>
 <main>
   <h2>三個虛構情境，在瀏覽器裡操作</h2>
@@ -61,6 +64,8 @@ apl demo</pre>
   <footer>
     <p>所有情境內容皆為虛構；遮罩方案為人工策展。這個示範不呼叫任何模型，也不收集你輸入的任何內容。APL 呈現的是什麼離開了本機；不宣稱零洩漏、不宣稱供應商不留存、不宣稱匿名。</p>
     <p lang="en">All scenario content is fictional and every masking plan is manually curated. This demo calls no model and collects no input. APL shows what left your machine; it does not claim zero leakage, provider non-retention, or anonymity.</p>
+    <p>兩家 AI 的回覆都是預先寫好的示範文字（mock），不是即時產生的。意圖隔離減少單一供應商拿到的內容；片段仍可能透露意圖，APL 不保證意圖無法被重建。</p>
+    <p lang="en">Both AI replies are pre-written sample text (mock), not generated live. Intent isolation reduces what any single provider receives; a fragment can still reveal intent, and APL does not guarantee that intent cannot be reconstructed.</p>
   </footer>
 </main>
 </body>
