@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>APL Sidecar — Playground</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -13,11 +13,8 @@
 <header class="hero">
   <p class="kicker"><span data-i18n="kicker">APL Sidecar · playground · runs in your browser · no API keys · no model calls</span>
      <span class="langswitch" id="langswitch"></span></p>
-  <h1 data-i18n="hook">Private Mode for AI.</h1>
-  <p class="lead" data-i18n-html="lead">Opening a private browser window does not hide what your prompt
-  reveals: paste your whole idea into one AI chatbox and <b>one provider sees
-  100% of it</b>. APL runs a minimal-exposure session — <b>no single provider
-  sees the full context</b> — and signs a receipt you can verify.</p>
+  <h1 data-i18n="hook">Intent isolation: each AI gets only a fragment.</h1>
+  <p class="lead" data-i18n-html="lead">Paste a whole task into one AI chatbox and <b>one provider sees 100% of it</b>. APL splits the task across providers — <b>no single provider sees the full context</b> — keeps local-only fields on your machine, and signs a receipt you can verify.</p>
 
   <div class="row center" id="scenario-picker">
     <span class="pick-label" data-i18n="tryWith">Try it with:</span>
@@ -28,6 +25,22 @@
 </header>
 
 <main id="stage" hidden>
+
+<!-- ======================= BRIEF: what each side receives, at a glance ======================= -->
+<section class="brief" id="brief">
+  <h2 class="brief-ask" id="brief-ask"></h2>
+  <div class="brief-cells">
+    <div class="brief-cell"><h3 data-i18n="briefA">Provider A receives</h3><p id="brief-a"></p></div>
+    <div class="brief-cell"><h3 data-i18n="briefB">Provider B receives</h3><p id="brief-b"></p></div>
+    <div class="brief-cell keep"><h3 data-i18n="briefLocal">Stays on your machine</h3>
+      <p id="brief-keep-label"></p><p class="brief-keep-value" id="brief-keep-value"></p></div>
+  </div>
+  <p class="brief-outcome"><b data-i18n="briefOutcome">Local result</b> <span id="brief-outcome"></span>
+    <span data-i18n="briefOutcomeMore">Step 3 shows it in full.</span></p>
+  <p class="brief-tags"><span class="tag" data-i18n="tagFiction">fictional case</span>
+    <span class="tag" data-i18n="tagPrewritten">pre-written AI replies (mock)</span>
+    <span class="tag ok" data-i18n="tagLiveVerify">receipt verification runs in your browser</span></p>
+</section>
 
 <!-- ======================= TWO COLUMNS: local task vs what leaves ======================= -->
 <section class="compare" id="compare">
@@ -57,6 +70,7 @@
       <p class="one-liner" id="sum-b"></p>
       <pre id="recv-b"></pre>
     </div>
+    <p class="one-liner" data-i18n="charNote">Percentages count characters. They do not measure how sensitive the content is.</p>
     <p class="consequence ok-text" id="good-consequence"></p>
   </div>
 </section>
@@ -164,8 +178,9 @@ apl demo</pre>
   provider non-retention, or anonymity. This page requests only its own files
   and the example fixtures from the server that delivered it; it contacts no
   model provider and no third-party origin.
+  Intent isolation reduces what any single provider receives; a fragment can still reveal intent, and APL does not guarantee that intent cannot be reconstructed.
 </footer>
 </main>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Playground first screen: a new block at the top of the stage answers, for each
+scenario, which local-only field stays on the machine and what each provider
+receives. The headline now leads with intent isolation instead of "Private Mode
+for AI", and the exposure percentages are labelled as shares of characters, not
+as a measure of how sensitive the content is. The footer states that a fragment
+can still reveal intent.
+
 ## 0.3.1
 
 Playground fix: `apl playground` now serves the example fixtures and the public

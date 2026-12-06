@@ -40,7 +40,7 @@ const I18N = {
       "apl verify on the receipt file.",
     tamperNote: " — this copy differs from the real receipt by one number.",
     provider: key => `Provider ${key}`,
-    sees: (name, p) => `${name} sees <b>${p}</b>`,
+    sees: (name, p) => `${name} receives ${p} of the characters`,
     charsOf: (n, p) => `${n.toLocaleString()} characters — <b>${p}</b> of the original`,
     goodConsequence: (worst, n) =>
       `Worst single provider: ${worst} of the characters — and none of the ` +
@@ -64,10 +64,17 @@ const I18N = {
   },
   zh: {
     kicker: "APL Sidecar · 遊樂場 · 在你的瀏覽器裡執行 · 免金鑰 · 不呼叫任何模型",
-    hook: "AI 的無痕模式。",
-    lead: "開無痕視窗，藏不住你的 prompt 洩漏了什麼：整包貼進一個 AI 對話框，" +
-          "<b>那家供應商就看到了 100%</b>。APL 以最小暴露開場——" +
-          "<b>沒有任何一家看得到全貌</b>——並簽發一張可驗證的收據。",
+    hook: "意圖隔離：每家 AI 只拿到片段。",
+    lead: "把整份任務貼進同一個 AI 對話框，<b>那家供應商就看到了 100%</b>。APL 把任務拆開交給不同的 AI——<b>沒有任何一家看得到全貌</b>——只留本機的欄位不送出，並簽發一張可以驗證的收據。",
+    briefA: "供應商 A 收到",
+    briefB: "供應商 B 收到",
+    briefLocal: "留在你的電腦",
+    briefOutcome: "本機結果",
+    briefOutcomeMore: "完整內容在步驟 3。",
+    tagFiction: "虛構案例",
+    tagPrewritten: "AI 回覆為預先寫好（mock）",
+    tagLiveVerify: "收據驗證在你的瀏覽器裡執行",
+    charNote: "百分比按字元數計算，不代表內容的機密程度。",
     tryWith: "選個情境試：",
     ex00: "機密併購案",
     ex01: "私有 repo 與 bug",
@@ -117,7 +124,8 @@ const I18N = {
     footer: "所有範例內容皆為虛構；範例本文維持各情境原本的語言，切換介面語言時不翻譯。" +
             "P0 採用人工引導遮罩與策展 payload——自動語意切分是 roadmap 項目，不是 P0 宣稱。" +
             "APL 呈現的是<b>什麼離開了本機</b>；不宣稱零洩漏、不宣稱供應商不留存、不宣稱匿名。" +
-            "本頁只向提供本頁的同一個伺服器讀取頁面檔與範例檔；不連線任何模型供應商或第三方網域。",
+            "本頁只向提供本頁的同一個伺服器讀取頁面檔與範例檔；不連線任何模型供應商或第三方網域。" +
+            "意圖隔離減少單一供應商拿到的內容；片段仍可能透露意圖，APL 不保證意圖無法被重建。",
     verifying: "正在你的瀏覽器裡驗證…",
     verdictOk: "✓ 簽章驗證通過。收據鏈有效。",
     verdictOkSub: "剛剛在本機用 WebCrypto 重算 canonical hash 並驗 Ed25519 簽章。",
@@ -127,7 +135,7 @@ const I18N = {
       "pip install apl-sidecar，再對收據檔執行 apl verify。",
     tamperNote: "——這份副本與真收據只差一個數字。",
     provider: key => `供應商 ${key}`,
-    sees: (name, p) => `${name} 看到 <b>${p}</b>`,
+    sees: (name, p) => `${name} 收到原文 ${p} 的字元`,
     charsOf: (n, p) => `${n.toLocaleString()} 字元——原文的 <b>${p}</b>`,
     goodConsequence: (worst, n) =>
       `最壞的單一供應商也只拿到 ${worst} 的字元——而且 ${n} 個機密欄位一個都沒拿到。` +
@@ -159,6 +167,12 @@ const STORY = {
       sumOriginal: "Deal counsel's full working matter file for a confidential M&A matter.",
       sumA: "A codename-level request-list task — no real names, no terms, no posture.",
       sumB: "A codename-level cover-note task — no parties, no price, no red flags.",
+      keepKey: "parties",
+      ask: "You want AI help with M&A due diligence. Does it need to know who the buyer and the target are?",
+      briefA: "Half of a due-diligence request list, by codename only",
+      briefB: "The other half of the list, plus a cover-note draft",
+      keepLabel: "The parties' real identities",
+      outcome: "The two halves re-joined into one request list, and a cover note addressed to the real parties.",
     },
     "01_private_code_context": {
       bad: "The provider now holds your repo tree, a committed API key, a " +
@@ -167,6 +181,12 @@ const STORY = {
                    "customer and roadmap notes.",
       sumA: "A minimal bug repro — a 10-line snippet and one error, nothing else.",
       sumB: "A generic API-documentation task — no codebase, no internals.",
+      keepKey: "secret_like_values",
+      ask: "You want AI help fixing one bug. Does it need the rest of your private repo?",
+      briefA: "A 10-line snippet and one error message",
+      briefB: "A generic API-documentation task",
+      keepLabel: "The API key committed in the repo",
+      outcome: "The fix applied to the real file, the committed key flagged for rotation, and internal modules kept out of the public docs.",
     },
     "03_supplier_switch": {
       bad: "The provider now holds your company name, who your current " +
@@ -177,6 +197,12 @@ const STORY = {
                    "(fixture text is in Traditional Chinese).",
       sumA: "A materials-specification task — no company, no current supplier, no switch plan.",
       sumB: "A price-and-capacity framework task — no volume, no unit price, no timeline.",
+      keepKey: "walk_away_price",
+      ask: "You want AI help evaluating a replacement supplier. Does it need your walk-away price?",
+      briefA: "A materials-specification task",
+      briefB: "A price-and-capacity comparison framework",
+      keepLabel: "Your walk-away price",
+      outcome: "Samples and documents requested from the two shortlisted suppliers first, quotes after; the walk-away price is added back only here.",
     },
   },
   zh: {
@@ -186,6 +212,12 @@ const STORY = {
       sumOriginal: "承辦律師一份機密併購案的完整工作卷宗。",
       sumA: "一個代號層級的清單整理任務——沒有真實名稱、沒有條件、沒有姿態。",
       sumB: "一個代號層級的函件草擬任務——沒有當事人、沒有價格、沒有紅旗。",
+      keepKey: "parties",
+      ask: "請 AI 幫忙整理併購案的盡職調查，它需要知道買方和標的是誰嗎？",
+      briefA: "半份盡職調查清單，只有代號",
+      briefB: "另外半份清單，加一封函件草稿",
+      keepLabel: "買賣雙方的真實身分",
+      outcome: "兩半清單拼回完整版，函件再補上真實的當事人。",
     },
     "01_private_code_context": {
       bad: "那家供應商現在握有你的 repo 樹、一把誤 commit 的 API key、客戶名稱、" +
@@ -193,6 +225,12 @@ const STORY = {
       sumOriginal: "完整 repo 工作情境：檔案樹、程式碼、內嵌金鑰、客戶與 roadmap 註記。",
       sumA: "最小 bug 重現——10 行片段加一條錯誤訊息，其他什麼都沒有。",
       sumB: "一個泛用的 API 文件任務——沒有 codebase、沒有內部細節。",
+      keepKey: "secret_like_values",
+      ask: "請 AI 幫你修一個 bug，它需要看到整個私有 repo 嗎？",
+      briefA: "10 行程式片段和一條錯誤訊息",
+      briefB: "一個泛用的 API 文件任務",
+      keepLabel: "被 commit 進 repo 的 API key",
+      outcome: "修正套回真正的檔案、金鑰標記為待輪替，內部模組不寫進公開文件。",
     },
     "03_supplier_switch": {
       bad: "那家供應商現在握有你的公司名稱、現有供應商是誰、降價目標、替換時程、" +
@@ -200,6 +238,12 @@ const STORY = {
       sumOriginal: "一份替代供應商評估的完整內部工作檔。",
       sumA: "一個材料技術規格的整理任務——沒有公司名稱、沒有現有供應商、沒有替換計畫。",
       sumB: "一個價格與產能比較框架的整理任務——沒有用量、沒有單價、沒有時程。",
+      keepKey: "walk_away_price",
+      ask: "請 AI 幫你評估替代供應商，它需要知道你的談判底線嗎？",
+      briefA: "材料技術規格的整理",
+      briefB: "價格與產能的比較框架",
+      keepLabel: "談判底線",
+      outcome: "先向兩家初選廠商索取樣品與文件，再詢價；談判底線只在這一步補回。",
     },
   },
 };
@@ -512,6 +556,18 @@ function render() {
   document.querySelectorAll(".choice").forEach(b =>
     b.classList.toggle("sel", b.dataset.ex === EX));
   renderLangSwitch();
+
+  /* ---- brief: what each side receives, at a glance (all plain text) ---- */
+  $("#brief-ask").textContent = story.ask;
+  $("#brief-a").textContent = story.briefA;
+  $("#brief-b").textContent = story.briefB;
+  $("#brief-keep-label").textContent = story.keepLabel;
+  $("#brief-outcome").textContent = story.outcome;
+  const keepValue = $("#brief-keep-value");
+  const kept = Object.prototype.hasOwnProperty.call(localOnly, story.keepKey)
+    ? localOnly[story.keepKey] : null;
+  keepValue.textContent = kept === null ? "" : String(kept);
+  keepValue.hidden = kept === null;
 
   /* ---- two columns ---- */
   const terms = VIEW.highlight_terms || sensitiveTokens(localOnly);

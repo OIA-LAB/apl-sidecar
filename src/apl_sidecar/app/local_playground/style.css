@@ -52,6 +52,22 @@ button.primary { background:var(--fill); border-color:var(--fill); color:var(--w
 button.danger { background:var(--badbg); border:2px solid var(--bad);
                 color:var(--bad); }
 
+/* ---------- brief: the first thing a visitor reads ---------- */
+.brief { margin:24px 0 0; text-align:left; }
+.brief-ask { margin:0 0 14px; font-size:clamp(20px,3vw,26px); line-height:1.35;
+             color:var(--white); letter-spacing:-.01em; }
+.brief-cells { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.brief-cell { background:var(--panel); border:1px solid var(--line); border-radius:12px;
+              padding:14px 16px; min-width:0; }
+.brief-cell.keep { border:2px solid var(--ok); }
+.brief-cell h3 { margin:0 0 6px; font-size:13px; color:var(--mut); font-weight:600; }
+.brief-cell p { margin:0; color:var(--ink); }
+.brief-cell p + p { margin-top:8px; }
+.brief-keep-value { font:12.5px/1.5 var(--mono); color:var(--ink);
+                    overflow-wrap:anywhere; }
+.brief-outcome { margin:14px 0 0; font-size:14px; }
+.brief-tags { margin:10px 0 0; display:flex; gap:8px; flex-wrap:wrap; }
+
 /* ---------- two columns ---------- */
 main { max-width:980px; margin:0 auto 36px; padding:0 16px; }
 .compare { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
@@ -156,7 +172,7 @@ footer { color:var(--mut); font-size:12px; border-top:1px solid var(--line);
 :lang(zh-Hant) .hero .kicker { letter-spacing:.1em; }
 
 @media (max-width:760px) {
-  .grid2, .compare { grid-template-columns:minmax(0,1fr); }
+  .grid2, .compare, .brief-cells { grid-template-columns:minmax(0,1fr); }
   .hero { padding:24px 16px 20px; }
   .proof-btns button, .stepbtn { width:100%; }
 }

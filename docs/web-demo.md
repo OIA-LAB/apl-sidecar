@@ -36,6 +36,17 @@ The demo shows what left the local machine in each scenario. It does not claim
 zero leakage, provider non-retention, or anonymity, and every masking plan in
 it is manually curated.
 
+## First screen
+
+Above the two columns the playground shows a short brief for the loaded
+scenario: one question ("does it need to know ...?"), what Provider A and
+Provider B each receive, which local-only field stays on the machine, and what
+the local result is. The sentences come from the `STORY` table in `app.js`
+(English and Traditional Chinese); the kept value is the verbatim text of one
+field of the scenario's `local_only.json`, shown as plain text and not
+translated. The percentages in the page are shares of characters, not a measure
+of how sensitive the content is.
+
 ## Scenarios
 
 | Id | Fixture language | Reconstruction assessment |
