@@ -28,4 +28,4 @@ jobs:
           path-to-document: https://github.com/OIA-LAB/apl-sidecar/blob/main/CLA.md
           path-to-signatures: .github/cla/signatures-v1.0.json
           branch: cla-signatures
-          allowlist: yc-oia,YCC0988,*[bot]
+          allowlist: yc-oia,YCC0988,OIA-LAB,*[bot]
