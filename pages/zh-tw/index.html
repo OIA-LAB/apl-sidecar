@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>APL Sidecar — 網頁示範</title>
+<meta name="description" content="把任務交給 AI 之前，先看清楚送出去的是什麼。用虛構情境與預先寫好的回覆，在瀏覽器裡示範意圖隔離。">
+<link rel="alternate" hreflang="en" href="../">
+<link rel="alternate" hreflang="zh-Hant" href="./">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<div class="nav"><div class="wrap">
+  <span class="brand" lang="en">APL Sidecar</span>
+  <div class="nav-right">
+    <nav class="langswitch" aria-label="語言">
+      <a href="../" lang="en" hreflang="en">English</a><span aria-hidden="true">|</span><b aria-current="page">繁體中文</b>
+    </nav>
+    <a class="btn quiet small" href="https://github.com/OIA-LAB/apl-sidecar" lang="en">GitHub</a>
+  </div>
+</div></div>
+
+<header class="hero"><div class="wrap">
+  <p class="kicker">意圖隔離 · 網頁示範</p>
+  <h1>把任務交給 AI 之前，<em>先看清楚送出去的是什麼。</em></h1>
+  <p class="lead">APL 的做法是<b>意圖隔離</b>：把一件任務拆成幾份、交給不同的 AI，每一家只拿到片段。</p>
+  <div class="cta">
+    <a class="btn primary" href="../app/local_playground/?scenario=03_supplier_switch&amp;lang=zh&amp;from=site">開始示範</a>
+    <a class="btn quiet" href="#run">在自己的電腦上執行</a>
+  </div>
+</div></header>
+
+<main>
+  <div class="wrap">
+    <ul class="facts">
+      <li>不呼叫任何模型</li>
+      <li>不收集你輸入的任何內容</li>
+      <li>收據驗證在你的瀏覽器裡執行</li>
+    </ul>
+  </div>
+
+  <section><div class="wrap">
+    <h2>三個虛構情境</h2>
+    <p class="sub">在瀏覽器裡一步一步操作。</p>
+    <ul id="scenarios">
+      <li><a class="entry" href="../app/local_playground/?scenario=00_private_matter&amp;lang=zh&amp;from=site">
+        <span>情境原文為英文</span><b>機密併購案</b><i>打開這個情境 →</i></a></li>
+      <li><a class="entry" href="../app/local_playground/?scenario=01_private_code_context&amp;lang=zh&amp;from=site">
+        <span>情境原文為英文</span><b>私有 repo 與 bug</b><i>打開這個情境 →</i></a></li>
+      <li><a class="entry" href="../app/local_playground/?scenario=03_supplier_switch&amp;lang=zh&amp;from=site">
+        <span>情境原文為繁體中文</span><b>替代供應商評估</b><i>打開這個情境 →</i></a></li>
+    </ul>
+  </div></section>
+
+  <section id="run"><div class="wrap">
+    <h2>在自己的電腦上執行</h2>
+    <p class="sub">需要 Python 3.11 以上。</p>
+    <div class="term"><pre id="install-cmd">pip install apl-sidecar
+apl demo</pre></div>
+    <p class="source">原始碼與安裝說明：
+      <a class="repo" id="repo-link" href="https://github.com/OIA-LAB/apl-sidecar">github.com/OIA-LAB/apl-sidecar</a></p>
+  </div></section>
+</main>
+
+<footer><div class="wrap">
+  <p>所有情境內容皆為虛構；遮罩方案為人工策展。這個示範不呼叫任何模型，也不收集你輸入的任何內容。APL 呈現的是什麼離開了本機；不宣稱零洩漏、不宣稱供應商不留存、不宣稱匿名。</p>
+  <p>兩家 AI 的回覆都是預先寫好的示範文字（mock），不是即時產生的。意圖隔離減少單一供應商拿到的內容；片段仍可能透露意圖，APL 不保證意圖無法被重建。</p>
+</div></footer>
+</body>
+</html>

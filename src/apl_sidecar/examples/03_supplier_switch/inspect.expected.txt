@@ -1,0 +1,35 @@
+================================================================
+APL INSPECT -- examples\03_supplier_switch\receipt.json
+================================================================
+run_id:        01M8X8MY2828CGDMZM39TT667P
+task_type:     supplier_switch
+policy_id:     apl-oss-demo-policy
+masking_level: guided_curated_p0
+
+-- PROVIDER EXPOSURE -----------------------------------------
+  mock_provider_a: 29.0%
+  mock_provider_b: 28.4%
+  max_single_provider_exposure: 29.0%
+  max allowed by policy:        35.0%
+  no_single_provider_saw_full:  True
+
+-- LOCAL-ONLY ------------------------------------------------
+  7 fields stayed local (only fingerprints entered the receipt):
+    company: sha256:2ef2e253ad068729...
+    current_supplier: sha256:4328ddbe431f5c46...
+    shortlist: sha256:b9672b67646ebc0d...
+    switch_reason: sha256:d90e5481e0f19d8d...
+    timeline: sha256:3421e5a45d6c5c0d...
+    volume_and_price: sha256:cfa6fbb2f6965a14...
+    walk_away_price: sha256:f9e9bbed5418682b...
+
+-- PROVENANCE ------------------------------------------------
+  apl_sidecar_version: 0.1.0-draft
+  created_at: 2026-12-03T06:14:43Z
+  example_id: 03_supplier_switch
+  policy_version: 0.1.0-draft
+  receipt_schema_version: 0.1.0-draft
+
+  prev_receipt_hash: None
+  receipt_hash:      9488447c74c374dd5eadf0b028ec5d21b6b60584ffc2c4faf4432c99ec85ac32
+  signing_key_id:    apl-oss-demo-key-03

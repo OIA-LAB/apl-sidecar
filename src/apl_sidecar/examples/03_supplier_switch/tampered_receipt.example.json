@@ -1,0 +1,78 @@
+{
+  "local_only_hashes": [
+    {
+      "field": "company",
+      "sha256": "2ef2e253ad06872942a3e46d631f05cdc0d09aa9b4b146a77f43c7a8302d188f"
+    },
+    {
+      "field": "current_supplier",
+      "sha256": "4328ddbe431f5c461786e2c7297ef8d96c98f81808fb50d70eabb80563d569f6"
+    },
+    {
+      "field": "shortlist",
+      "sha256": "b9672b67646ebc0d6a5cae6749c2890d3fa908ad7eae62c82b848d468141eabd"
+    },
+    {
+      "field": "switch_reason",
+      "sha256": "d90e5481e0f19d8d01315e1e0971b3b73bea3a6ce73882ca02289fb5067051d9"
+    },
+    {
+      "field": "timeline",
+      "sha256": "3421e5a45d6c5c0d0aca186ef6f3cbd2b8f9b450b7601b68ede1464a6984c7e7"
+    },
+    {
+      "field": "volume_and_price",
+      "sha256": "cfa6fbb2f6965a1468a03f7c61abd5c7418ed19bd9ebff4f70703751ee6cd60b"
+    },
+    {
+      "field": "walk_away_price",
+      "sha256": "f9e9bbed5418682b3458b60b88a9b5c475571665ab1961e4a952edea33a74208"
+    }
+  ],
+  "masking_level": "guided_curated_p0",
+  "max_single_provider_exposure": 0.999999,
+  "no_single_provider_saw_full": true,
+  "policy_id": "apl-oss-demo-policy",
+  "prev_receipt_hash": null,
+  "provenance": {
+    "apl_sidecar_version": "0.1.0-draft",
+    "created_at": "2026-12-03T06:14:43Z",
+    "example_id": "03_supplier_switch",
+    "policy_version": "0.1.0-draft",
+    "receipt_schema_version": "0.1.0-draft"
+  },
+  "provider_events": [
+    {
+      "event_type": "mock_response",
+      "payload_chars": 163,
+      "payload_sha256": "d7e71d459550a99327a20d9ab260ba22b22ee9c6d921aa4cc3d5c8f18481fc34",
+      "provider_id": "mock_provider_a",
+      "response_sha256": "6b3a599edd3953b698e9f32500b61653c88967d0010cace57c3606b6f2b09816"
+    },
+    {
+      "event_type": "mock_response",
+      "payload_chars": 160,
+      "payload_sha256": "049b5eef3fcaf50600281c1c5b66f55a2b26d4d361e8f020d6cd0622cbf9aff4",
+      "provider_id": "mock_provider_b",
+      "response_sha256": "f7a8cd8bc95ab982dd00ef0f2c40ea00d9d3378fc533f5c9fa020308333f01b3"
+    }
+  ],
+  "receipt_hash": "9488447c74c374dd5eadf0b028ec5d21b6b60584ffc2c4faf4432c99ec85ac32",
+  "run_id": "01M8X8MY2828CGDMZM39TT667P",
+  "signature": {
+    "alg": "Ed25519",
+    "value": "9ljV+VXOmq0FdVWkdYiV1tYibnaUiE7+9ZUNOLAWhPmplUDc76D7tQOfP+e71YwACcOpghVdQaQ2Vl82t0YPBg=="
+  },
+  "signing_key_id": "apl-oss-demo-key-03",
+  "single_provider_exposure": [
+    {
+      "exposure_ratio": 0.28952,
+      "provider_id": "mock_provider_a"
+    },
+    {
+      "exposure_ratio": 0.284192,
+      "provider_id": "mock_provider_b"
+    }
+  ],
+  "task_type": "supplier_switch"
+}

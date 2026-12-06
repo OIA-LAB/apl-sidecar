@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>APL Sidecar — Local Playground</title>
-<link rel="stylesheet" href="style.css?v=3">
+<meta name="color-scheme" content="dark">
+<title>APL Sidecar — Playground</title>
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
-<!-- ======================= ACT 1 — THE PROBLEM ======================= -->
-<section class="hero">
-  <p class="kicker"><span data-i18n="kicker">APL Sidecar · local playground · offline · no keys · no network</span>
+<!-- ======================= HEADER: what this is + scenario choice ======================= -->
+<header class="hero">
+  <p class="kicker"><span data-i18n="kicker">APL Sidecar · playground · runs in your browser · no API keys · no model calls</span>
      <span class="langswitch" id="langswitch"></span></p>
   <h1 data-i18n="hook">Private Mode for AI.</h1>
   <p class="lead" data-i18n-html="lead">Opening a private browser window does not hide what your prompt
@@ -18,101 +19,117 @@
   100% of it</b>. APL runs a minimal-exposure session — <b>no single provider
   sees the full context</b> — and signs a receipt you can verify.</p>
 
-  <div class="row center">
+  <div class="row center" id="scenario-picker">
     <span class="pick-label" data-i18n="tryWith">Try it with:</span>
     <button class="choice" data-ex="00_private_matter" data-i18n="ex00">a confidential M&amp;A matter</button>
     <button class="choice" data-ex="01_private_code_context" data-i18n="ex01">a private repo &amp; bug</button>
-    <a class="skip" href="#act3" data-i18n="skip">Skip to the proof ↓</a>
+    <button class="choice" data-ex="03_supplier_switch" data-i18n="ex03">a supplier switch (Chinese text)</button>
   </div>
+</header>
 
-  <div class="compare" id="compare" hidden>
-    <div class="side bad">
-      <h3 data-i18n="withoutTitle">Without APL</h3>
-      <p class="side-sub" data-i18n="withoutSub">the usual way: paste everything into one chatbox</p>
-      <div class="meter"><span data-i18n-html="withoutMeter">one provider sees <b>100%</b> of your task</span>
-        <div class="bar"><i class="fill-bad" style="width:100%"></i></div></div>
-      <p class="consequence" id="bad-consequence"></p>
+<main id="stage" hidden>
+
+<!-- ======================= TWO COLUMNS: local task vs what leaves ======================= -->
+<section class="compare" id="compare">
+  <div class="side bad" id="col-local">
+    <h2 data-i18n="colLocalTitle">Original task (local)</h2>
+    <p class="side-sub" data-i18n="colLocalSub">the usual way: all of this goes into one chatbox</p>
+    <div class="meter"><span data-i18n-html="withoutMeter">one provider sees <b>100%</b> of your task</span>
+      <div class="bar"><i class="fill-bad" style="width:100%"></i></div></div>
+    <p class="one-liner" id="sum-original"></p>
+    <pre id="original"></pre>
+    <p class="consequence" id="bad-consequence"></p>
+  </div>
+  <div class="side good" id="col-outbound">
+    <h2 data-i18n="colOutTitle">What the external AI actually receives</h2>
+    <p class="side-sub" data-i18n="colOutSub">same task, split by APL — one page per provider</p>
+    <div class="tabs">
+      <button class="tab sel" id="tab-a" data-tab="a" aria-selected="true" data-i18n="tabA">Provider A</button>
+      <button class="tab" id="tab-b" data-tab="b" aria-selected="false" data-i18n="tabB">Provider B</button>
     </div>
-    <div class="side good">
-      <h3 data-i18n="withTitle">With APL</h3>
-      <p class="side-sub" data-i18n="withSub">same task, split — sensitive fields never leave</p>
-      <div id="good-meters"></div>
-      <p class="consequence ok-text" id="good-consequence"></p>
+    <div class="tabpage" id="page-a">
+      <div id="meter-a"></div>
+      <p class="one-liner" id="sum-a"></p>
+      <pre id="recv-a"></pre>
     </div>
+    <div class="tabpage" id="page-b" hidden>
+      <div id="meter-b"></div>
+      <p class="one-liner" id="sum-b"></p>
+      <pre id="recv-b"></pre>
+    </div>
+    <p class="consequence ok-text" id="good-consequence"></p>
   </div>
 </section>
 
-<main>
+<!-- ======================= THREE STEPS, unlocked in order ======================= -->
+<section class="act" id="steps">
+  <h2 class="act-title" data-i18n="stepsTitle">Three steps, in order</h2>
+  <p class="act-sub" data-i18n="stepsSub">Each step unlocks the next. Nothing on this page calls a model.</p>
 
-<!-- ======================= ACT 2 — HOW ======================= -->
-<section class="act" id="act2" hidden>
-  <h2 class="act-title" data-i18n="act2Title">How the split works</h2>
-  <p class="act-sub" data-i18n="act2Sub">Five moves, all on your machine. Expand any card for the raw text —
-  or just read the one-line summaries.</p>
-
-  <div class="storyline">
-    <div class="scard" id="c-original">
-      <div class="scard-head"><span class="num">1</span>
-        <div><h3><span data-i18n="c1Title">The full task</span>
-          <span class="tag warn" data-i18n="tagSensitive">sensitive</span></h3>
-        <p class="one-liner" id="sum-original"></p></div></div>
-      <details><summary data-i18n="c1Details">Show the original input (sensitive parts highlighted)</summary>
-        <pre id="original"></pre></details>
-    </div>
-
-    <div class="scard" id="c-local">
-      <div class="scard-head"><span class="num">2</span>
-        <div><h3><span data-i18n="c2Title">Sensitive fields go into the local vault</span>
-          <span class="tag ok" data-i18n="tagNever">never leave</span></h3>
-        <p class="one-liner" id="sum-local"></p></div></div>
+  <div class="step" id="step-1">
+    <button class="stepbtn primary" id="step-1-btn"><span class="num">1</span>
+      <span data-i18n="step1Btn">Analyze disclosure</span></button>
+    <div class="panel" id="step-1-panel" hidden>
+      <p class="curated" data-i18n="curatedNote">The masking plan for this scenario is manually curated.</p>
+      <h3><span data-i18n="localTitle">Local-only fields</span>
+        <span class="tag ok" data-i18n="tagNever">never leave</span></h3>
+      <p class="one-liner" id="sum-local"></p>
       <div class="vault" id="vault"></div>
       <details><summary data-i18n="c2Details">Show exact local-only values</summary><pre id="localonly"></pre></details>
+      <h3 data-i18n="signalsTitle">Task signals deliberately kept</h3>
+      <p class="one-liner" data-i18n="signalsSub">These stay visible to the providers so that their answers remain useful.</p>
+      <ul class="signals" id="signals"></ul>
     </div>
+  </div>
 
-    <div class="scard" id="c-payloads">
-      <div class="scard-head"><span class="num">3</span>
-        <div><h3 data-i18n="c3Title">Each provider gets only an abstract slice</h3>
-        <p class="one-liner" data-i18n="c3Line">Two useful, answerable questions — with the secrets gone.</p></div></div>
+  <div class="step" id="step-2">
+    <button class="stepbtn primary" id="step-2-btn" disabled><span class="num">2</span>
+      <span data-i18n="step2Btn">Confirm what leaves</span></button>
+    <div class="panel" id="step-2-panel" hidden>
       <div class="grid2">
         <div class="slice"><h4 data-i18n="aSees">Provider A sees</h4>
-          <p class="one-liner" id="sum-a"></p>
+          <p class="one-liner" id="route-a"></p>
           <div class="meter"><span id="exp-a-label"></span>
             <div class="bar"><i id="exp-a"></i></div></div>
           <details><summary data-i18n="aDetails">Show payload A</summary><pre id="payload-a"></pre></details></div>
         <div class="slice"><h4 data-i18n="bSees">Provider B sees</h4>
-          <p class="one-liner" id="sum-b"></p>
+          <p class="one-liner" id="route-b"></p>
           <div class="meter"><span id="exp-b-label"></span>
             <div class="bar"><i id="exp-b"></i></div></div>
           <details><summary data-i18n="bDetails">Show payload B</summary><pre id="payload-b"></pre></details></div>
       </div>
+      <p class="leak" id="leak-result"></p>
+      <p class="one-liner" data-i18n="leakNote">Exact-substring check only: paraphrased or partial disclosure is not detected.</p>
     </div>
+  </div>
 
-    <div class="scard" id="c-run">
-      <div class="scard-head"><span class="num">4</span>
-        <div><h3><span data-i18n="c4Title">Providers answer</span>
-          <span class="tag" data-i18n="tagMock">mock · offline</span></h3>
-        <p class="one-liner" data-i18n="c4Line">Fixture responses stand in for the models — zero network,
-        zero keys.</p></div></div>
-      <button id="run" class="primary" data-i18n="runBtn">Run mock providers</button>
-      <div class="grid2" id="answers" hidden>
+  <div class="step" id="step-3">
+    <button class="stepbtn primary" id="step-3-btn" disabled><span class="num">3</span>
+      <span data-i18n="step3Btn">Run the task</span></button>
+    <div class="panel" id="step-3-panel" hidden>
+      <p class="one-liner"><span class="tag" data-i18n="tagMock">mock · fixture</span>
+        <span data-i18n="c4Line">Fixture responses stand in for the models — no model is called and no key is used.</span></p>
+      <div class="grid2" id="answers">
         <details open><summary data-i18n="ansA">Mock answer A</summary><pre id="answer-a"></pre></details>
         <details open><summary data-i18n="ansB">Mock answer B</summary><pre id="answer-b"></pre></details>
       </div>
-    </div>
-
-    <div class="scard" id="c-rehydrate" hidden>
-      <div class="scard-head"><span class="num">5</span>
-        <div><h3><span data-i18n="c5Title">Your machine reassembles the real answer</span>
-          <span class="tag ok" data-i18n="tagRehydrate">local rehydrate</span></h3>
-        <p class="one-liner" data-i18n="c5Line">The generic advice + your vault = a full plan no provider
-        ever saw.</p></div></div>
-      <details><summary data-i18n="c5Details">Show the rehydrated answer</summary><pre id="rehydrated"></pre></details>
+      <h3><span data-i18n="c5Title">Your machine reassembles the real answer</span>
+        <span class="tag ok" data-i18n="tagRehydrate">local rehydrate</span></h3>
+      <p class="one-liner" data-i18n="c5Line">The generic advice + your vault = a full plan no provider
+      ever saw.</p>
+      <pre id="rehydrated"></pre>
     </div>
   </div>
 </section>
 
-<!-- ======================= ACT 3 — THE PROOF ======================= -->
-<section class="act" id="act3" hidden>
+<!-- ======================= RECONSTRUCTION ASSESSMENT ======================= -->
+<section class="act" id="assessment">
+  <h2 class="act-title" data-i18n="assessTitle">Reconstruction assessment</h2>
+  <div class="assess" id="assessment-body"></div>
+</section>
+
+<!-- ======================= THE PROOF ======================= -->
+<section class="act" id="act3">
   <h2 class="act-title" data-i18n="act3Title">Why believe any of this?</h2>
   <p class="act-sub" data-i18n-html="act3Sub">Because every run signs a receipt: who saw what, how much,
   fingerprints of what stayed local — Ed25519-signed. Verification below runs
@@ -130,13 +147,25 @@
   </div>
 </section>
 
+<!-- ======================= INSTALL ======================= -->
+<section class="act" id="install">
+  <h2 class="act-title" data-i18n="installTitle">Run it on your own machine</h2>
+  <pre class="cmd" id="install-cmd">pip install apl-sidecar
+apl demo</pre>
+  <p class="one-liner" data-i18n="installNote">Needs Python 3.11 or newer. The second command replays a bundled
+  fictional scenario with mock providers and writes a receipt you can verify yourself.</p>
+  <p class="backlink" id="back-to-site-row" hidden></p>
+</section>
+
 <footer data-i18n-html="footer">
   All example content is fictional. P0 uses user-guided masking and curated
   provider payloads — automatic semantic decomposition is a roadmap item, not
   a P0 claim. APL shows <b>what left local</b>; it does not claim zero leakage,
-  provider non-retention, or anonymity.
+  provider non-retention, or anonymity. This page requests only its own files
+  and the example fixtures from the server that delivered it; it contacts no
+  model provider and no third-party origin.
 </footer>
 </main>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

@@ -1,0 +1,46 @@
+{
+  "scenario_id": "03_supplier_switch",
+  "task_type": "supplier_switch",
+  "local_only_fields": [
+    "company",
+    "current_supplier",
+    "switch_reason",
+    "timeline",
+    "volume_and_price",
+    "shortlist",
+    "walk_away_price"
+  ],
+  "preserved_task_signals": [
+    "材料類別（高頻銅箔基板用球形二氧化矽填料）",
+    "任務型態（技術規格比較表；價格與產能比較框架）",
+    "期望輸出（條列的規格項目、驗收文件清單、詢價注意事項）",
+    "品質要求（中性整理，不推薦特定廠商）"
+  ],
+  "payload_routing": {
+    "mock_provider_a": "技術規格比較表與驗收文件清單",
+    "mock_provider_b": "價格形成因素與產能概況的比較框架"
+  },
+  "highlight_terms": [
+    "子虛精密",
+    "換羽",
+    "賈亦真",
+    "烏有材料",
+    "第 7 年",
+    "100%",
+    "12.3%",
+    "17%",
+    "9 個月",
+    "2099 年 6 月 30 日",
+    "不續約",
+    "尚未通知對方",
+    "1,234 公噸",
+    "56.78 元",
+    "鏡花粉體",
+    "水月化工",
+    "海市新材",
+    "47.13 元"
+  ],
+  "assessment": {
+    "status": "not_assessed"
+  }
+}

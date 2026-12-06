@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>APL Sidecar — Web Demo</title>
+<meta name="description" content="See what leaves your machine before you hand a task to an AI. A browser demo of intent isolation with fictional scenarios and pre-written replies.">
+<link rel="alternate" hreflang="en" href="./">
+<link rel="alternate" hreflang="zh-Hant" href="zh-tw/">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div class="nav"><div class="wrap">
+  <span class="brand">APL Sidecar</span>
+  <div class="nav-right">
+    <nav class="langswitch" aria-label="Language">
+      <b aria-current="page">English</b><span aria-hidden="true">|</span><a href="zh-tw/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+    </nav>
+    <a class="btn quiet small" href="https://github.com/OIA-LAB/apl-sidecar">GitHub</a>
+  </div>
+</div></div>
+
+<header class="hero"><div class="wrap">
+  <p class="kicker">Intent isolation · Web demo</p>
+  <h1>See what leaves your machine <em>before you hand a task to an AI.</em></h1>
+  <p class="lead">APL's approach is <b>intent isolation</b>: one task is split into pieces for different AI services, so each one receives only a fragment.</p>
+  <div class="cta">
+    <a class="btn primary" href="app/local_playground/?scenario=00_private_matter&amp;lang=en&amp;from=site">Try the demo</a>
+    <a class="btn quiet" href="#run">Run it locally</a>
+  </div>
+</div></header>
+
+<main>
+  <div class="wrap">
+    <ul class="facts">
+      <li>Calls no model</li>
+      <li>Collects no input</li>
+      <li>Receipt verification runs in your browser</li>
+    </ul>
+  </div>
+
+  <section><div class="wrap">
+    <h2>Three fictional scenarios</h2>
+    <p class="sub">Step through each one in the browser.</p>
+    <ul id="scenarios">
+      <li><a class="entry" href="app/local_playground/?scenario=00_private_matter&amp;lang=en&amp;from=site">
+        <span>FIXTURE TEXT IN ENGLISH</span><b>A confidential M&amp;A matter</b><i>Open the scenario →</i></a></li>
+      <li><a class="entry" href="app/local_playground/?scenario=01_private_code_context&amp;lang=en&amp;from=site">
+        <span>FIXTURE TEXT IN ENGLISH</span><b>A private repo and a bug</b><i>Open the scenario →</i></a></li>
+      <li><a class="entry" href="app/local_playground/?scenario=03_supplier_switch&amp;lang=en&amp;from=site">
+        <span>FIXTURE TEXT IN TRADITIONAL CHINESE</span><b>A supplier switch</b><i>Open the scenario →</i></a></li>
+    </ul>
+  </div></section>
+
+  <section id="run"><div class="wrap">
+    <h2>Run it on your own machine</h2>
+    <p class="sub">Python 3.11 or newer.</p>
+    <div class="term"><pre id="install-cmd">pip install apl-sidecar
+apl demo</pre></div>
+    <p class="source">Source code and install guide:
+      <a class="repo" id="repo-link" href="https://github.com/OIA-LAB/apl-sidecar">github.com/OIA-LAB/apl-sidecar</a></p>
+  </div></section>
+</main>
+
+<footer><div class="wrap">
+  <p>All scenario content is fictional and every masking plan is manually curated. This demo calls no model and collects no input. APL shows what left your machine; it does not claim zero leakage, provider non-retention, or anonymity.</p>
+  <p>Both AI replies are pre-written sample text (mock), not generated live. Intent isolation reduces what any single provider receives; a fragment can still reveal intent, and APL does not guarantee that intent cannot be reconstructed.</p>
+</div></footer>
+</body>
+</html>

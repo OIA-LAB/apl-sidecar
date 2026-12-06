@@ -81,7 +81,19 @@ def _playground(argv: list[str]) -> int:
     return 0
 
 
+def _stdio_never_crashes() -> None:
+    """Scenario text can contain characters the active console or pipe
+    encoding cannot represent (a Traditional Chinese fixture on a cp1252
+    pipe, for example). Degrade to backslash escapes instead of dying with
+    UnicodeEncodeError halfway through a command."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(errors="backslashreplace")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _stdio_never_crashes()
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv == ["--help"] or argv == ["-h"]:
         print(__doc__)

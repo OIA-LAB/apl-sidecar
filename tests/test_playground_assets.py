@@ -4,7 +4,7 @@
 The asset list is derived from the front end itself (app.js + index.html) by
 scripts/smoke_installed_wheel.py::playground_asset_paths, the same function the
 installed-wheel smoke uses, so the two delivery modes are checked against one
-list. Source-checkout mode is covered here; installed-wheel mode is covered by
+list. The editable-install path is covered here; installed-wheel mode is covered by
 tests/test_packaged_resources.py::test_packaged_public_key_fallback.
 """
 import os

@@ -16,7 +16,8 @@ from apl_sidecar.cli.commands import _verifier_boot
 REPO = Path(__file__).resolve().parents[1]
 
 EXAMPLES = [REPO / "src" / "apl_sidecar" / "examples" / "00_private_matter",
-            REPO / "src" / "apl_sidecar" / "examples" / "01_private_code_context"]
+            REPO / "src" / "apl_sidecar" / "examples" / "01_private_code_context",
+            REPO / "src" / "apl_sidecar" / "examples" / "03_supplier_switch"]
 CHAIN = [REPO / "src" / "apl_sidecar" / "spec" / "conformance_vectors" / "valid_chain" / "receipt_001.json",
          REPO / "src" / "apl_sidecar" / "spec" / "conformance_vectors" / "valid_chain" / "receipt_002.json"]
 

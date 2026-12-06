@@ -244,6 +244,14 @@ The existing `examples/<scenario>/` layout is the scenario-pack boundary. A scen
 
 Read [the scenario-pack guide](docs/scenario-packs.md).
 
+## Web demo
+
+The playground front end is also assembled into a static site: three bundled
+fictional scenarios, a side-by-side view of the original task and what each
+provider receives, and in-browser receipt verification. It calls no model and
+takes no free-text input. See [docs/web-demo.md](docs/web-demo.md) for the two
+deliveries, the URL parameters, and how the site is built and published.
+
 ## Security model
 
 Default demo behavior is network disabled, offline mock providers only, local output only, no telemetry, no account, and no API key. Any future real-provider path must require an explicit network opt-in and a preview warning; there is no silent fallback to live providers.
