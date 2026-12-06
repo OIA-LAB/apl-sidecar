@@ -32,15 +32,23 @@ def _copy_tree(source: Any, destination: Path) -> None:
                 shutil.copyfile(file_path, target)
 
 
-def _materialized_tree(package: str, *parts: str) -> Path:
+def _new_temp_root() -> Path:
     temp = tempfile.TemporaryDirectory(prefix="apl-sidecar-")
     _TEMP_RESOURCES.append(temp)
-    root = Path(temp.name)
+    return Path(temp.name)
+
+
+def _materialize_into(root: Path, package: str, *parts: str) -> Path:
+    """Copy one packaged tree to <root>/<package leaf>/<parts...>."""
     source = resources.files(package).joinpath(*parts)
     leaf = package.rsplit(".", 1)[-1]
     destination = root.joinpath(leaf, *parts)
     _copy_tree(source, destination)
     return destination
+
+
+def _materialized_tree(package: str, *parts: str) -> Path:
+    return _materialize_into(_new_temp_root(), package, *parts)
 
 
 def bundled_scenario_path(scenario_id: str) -> Path:
@@ -55,8 +63,13 @@ def playground_root() -> Path:
     if _source_checkout() and (
             SOURCE_ROOT / "app" / "local_playground").is_dir():
         return SOURCE_ROOT
-    playground = _materialized_tree("apl_sidecar.app", "local_playground")
-    return playground.parents[1]
+    # The front end fetches ../../examples/ and ../../spec/ relative to
+    # app/local_playground/, so all three trees must sit under ONE served root.
+    root = _new_temp_root()
+    _materialize_into(root, "apl_sidecar.app", "local_playground")
+    _materialize_into(root, "apl_sidecar.examples")
+    _materialize_into(root, "apl_sidecar.spec")
+    return root
 
 
 def read_spec_text(name: str) -> str:
