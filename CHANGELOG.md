@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
 
 Playground fix: `apl playground` now serves the example fixtures and the public
 verification keys next to the front end. Before this, an installed package (and
@@ -29,6 +29,8 @@ See `docs/web-demo.md`.
 
 CLI: commands no longer stop with `UnicodeEncodeError` when a scenario contains
 text the output stream cannot encode; such characters are written as escapes.
+
+apl-verifier unchanged; 0.3.0 remains current.
 
 ## 0.3.0
 
