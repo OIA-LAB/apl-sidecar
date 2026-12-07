@@ -28,7 +28,8 @@
  * document.body.dataset.step to 0..3 for the number of unlocked steps.
  *
  * Row ids: 2, 3, 3b, 4, 6, 7, 10a-10f are the acceptance items of the design
- * document; 5.6 rows cover its error handling; R1-R5 are robustness checks. */
+ * document; 5.6 rows cover its error handling; R1-R5 are robustness checks;
+ * 11 rows check the first-screen brief and the headline wording. */
 (async () => {
   "use strict";
   const SCENARIOS = ["00_private_matter", "01_private_code_context",
@@ -37,6 +38,14 @@
   const RISK_WORDS = ["LOW", "MEDIUM", "HIGH", "N/A", "低風險", "中風險", "高風險"];
   const CLAIM = { zh: "人工引導遮罩與策展 payload",
                   en: "user-guided masking and curated provider payloads" };
+  /* First-screen brief: the local-only field each scenario shows, and the old
+   * headline words that must not appear anywhere on the page. */
+  const KEEP_KEY = { "00_private_matter": "parties", "01_private_code_context": "secret_like_values",
+                     "03_supplier_switch": "walk_away_price" };
+  const HOOK_WORD = { en: "Intent isolation", zh: "意圖隔離" };
+  const BANNED_WORDS = ["Private Mode", "無痕"];
+  const BRIEF_IDS = ["brief-ask", "brief-a", "brief-b", "brief-keep-label", "brief-keep-value",
+                     "brief-outcome"];
   const NOT_ASSESSED = { zh: "未評估", en: "Not assessed" };
   const REPO_URL = "https://github.com/OIA-LAB/apl-sidecar";
   const W = 375, H = 812, MIN = 44;
@@ -135,6 +144,25 @@
         !d.querySelector("#step-1-btn").disabled &&
         d.querySelector("#step-2-btn").disabled && d.querySelector("#step-3-btn").disabled &&
         d.querySelector("#verdict-card").hidden && d.body.dataset.step === "0");
+    const brief = d.querySelector("#brief");
+    add("11", "first-screen brief visible after load: " + tag,
+        !!brief && brief.offsetParent !== null && brief.getBoundingClientRect().height > 0);
+    const empty = BRIEF_IDS.filter(n => !d.querySelector("#" + n) ||
+                                        !d.querySelector("#" + n).textContent.trim());
+    add("11", "brief question, both providers, kept label, kept value and outcome are filled: " + tag,
+        empty.length === 0, empty.join(" "));
+    const keepFixture = await (await fetch(
+      ROOT + "examples/" + id + "/local_only.json", { cache: "no-store" })).json();
+    const keepShown = d.querySelector("#brief-keep-value");
+    add("11", "brief kept value equals local_only.json[" + KEEP_KEY[id] + "]: " + tag,
+        !!keepShown && keepShown.textContent === String(keepFixture[KEEP_KEY[id]]),
+        keepShown ? keepShown.textContent.slice(0, 60) : "missing");
+    add("11", "headline carries " + HOOK_WORD[lang] + ": " + tag,
+        d.querySelector("h1").textContent.includes(HOOK_WORD[lang]),
+        d.querySelector("h1").textContent);
+    const shown = d.body.innerText;
+    const banned = BANNED_WORDS.filter(word => shown.includes(word));
+    add("11", "visible text has no Private Mode or 無痕: " + tag, banned.length === 0, banned.join(" "));
     const widths = { loaded: d.documentElement.scrollWidth };
     for (const n of [1, 2, 3]) {
       d.querySelector("#step-" + n + "-btn").click();

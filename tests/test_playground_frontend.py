@@ -378,6 +378,100 @@ def test_vault_and_signals_lists_are_escaped():
     assert "${esc(s)}" in signals
 
 
+# ----------------------------------------------------------- first screen
+
+BRIEF_FIELDS = ("ask", "briefA", "briefB", "keepKey", "keepLabel", "outcome")
+EXAMPLES = REPO / "src" / "apl_sidecar" / "examples"
+
+
+def _story_entry(lang: str, scenario: str) -> str:
+    """Source text of STORY[lang][scenario]'s object literal."""
+    js = _js()
+    story = js[js.index("const STORY = {"):js.index("/* --------------------------- URL parameters")]
+    lang_start = story.index(f"\n  {lang}: {{")
+    other = "zh" if lang == "en" else "en"
+    lang_end = story.index(f"\n  {other}: {{", lang_start) if lang == "en" else len(story)
+    block = story[lang_start:lang_end]
+    start = block.index(f'"{scenario}": {{')
+    return block[start:block.index("\n    },", start)]
+
+
+def test_every_story_has_the_six_brief_fields_in_both_languages():
+    for lang in ("en", "zh"):
+        for scenario in SCENARIO_IDS:
+            entry = _story_entry(lang, scenario)
+            for field in BRIEF_FIELDS:
+                match = re.search(rf'^\s+{field}: "([^"]+)",$', entry, re.MULTILINE)
+                assert match, f"{lang}/{scenario} lacks {field}"
+
+
+def test_every_keep_key_is_a_local_only_key_of_its_scenario():
+    import json
+    for scenario in SCENARIO_IDS:
+        keys = json.loads((EXAMPLES / scenario / "local_only.json")
+                          .read_text(encoding="utf-8"))
+        for lang in ("en", "zh"):
+            entry = _story_entry(lang, scenario)
+            key = re.search(r'keepKey: "([^"]+)"', entry).group(1)
+            assert key in keys, f"{lang}/{scenario}: {key}"
+
+
+def test_brief_block_sits_in_the_stage_before_the_comparison():
+    html = _html()
+    assert html.index('<main id="stage" hidden>') < html.index('id="brief"') \
+        < html.index('id="compare"')
+    for element_id in ("brief-ask", "brief-a", "brief-b", "brief-keep-label",
+                       "brief-keep-value", "brief-outcome"):
+        assert html.count(f'id="{element_id}"') == 1, element_id
+
+
+def test_brief_is_filled_as_plain_text_from_the_fixture():
+    js = _js()
+    for element_id in ("brief-ask", "brief-a", "brief-b", "brief-keep-label",
+                       "brief-outcome"):
+        assert re.search(rf'\$\("#{element_id}"\)\.textContent = ', js), element_id
+    assert '$("#brief-keep-value")' in js
+    assert "keepValue.textContent = " in js
+    assert not re.search(r'brief[-a-z]*"\)\.innerHTML', js)
+    assert "keepValue.innerHTML" not in js
+    assert "localOnly[story.keepKey]" in js
+    assert "keepValue.hidden = kept === null;" in js
+
+
+def test_the_new_chinese_keys_exist_for_every_new_translatable_element():
+    zh = _zh_block()
+    for key in ("briefA", "briefB", "briefLocal", "briefOutcome", "briefOutcomeMore",
+                "tagFiction", "tagPrewritten", "tagLiveVerify", "charNote"):
+        assert f'data-i18n="{key}"' in _html(), key
+        assert re.search(rf"^\s+{key}: ", zh, re.MULTILINE), key
+
+
+def test_percentages_are_labelled_as_characters():
+    js = _js()
+    assert "`${name} receives ${p} of the characters`" in js
+    assert "`${name} 收到原文 ${p} 的字元`" in js
+    assert "Percentages count characters. They do not measure how sensitive the content is." \
+        in _html()
+    assert "百分比按字元數計算，不代表內容的機密程度。" in js
+
+
+def test_headline_is_intent_isolation_and_the_old_wording_is_gone():
+    html, js = _html(), _js()
+    assert "Intent isolation: each AI gets only a fragment." in html
+    assert "意圖隔離：每家 AI 只拿到片段。" in js
+    for word in ("Private Mode", "private browser window", "無痕"):
+        for name, text in (("index.html", html), ("app.js", js), ("style.css", _css())):
+            assert word not in text, f"{word} in {name}"
+
+
+def test_footer_states_the_intent_limit_in_both_languages():
+    assert "Intent isolation reduces what any single provider receives; a fragment " \
+        "can still reveal intent, and APL does not guarantee that intent cannot be " \
+        "reconstructed." in _squash(_html())
+    assert "意圖隔離減少單一供應商拿到的內容；片段仍可能透露意圖，" \
+        "APL 不保證意圖無法被重建。" in _js()
+
+
 def test_install_block_contains_no_address():
     html = _html()
     section = html[html.index('<section class="act" id="install">'):]
