@@ -1,6 +1,6 @@
 # APL Sidecar
 
-> Private Mode for AI
+> Intent isolation for AI: each provider receives only a fragment.
 
 ![status: experimental](https://img.shields.io/badge/status-experimental-orange) ![demo: offline](https://img.shields.io/badge/demo-offline-black) ![license: FSL--1.1--ALv2](https://img.shields.io/badge/license-FSL--1.1--ALv2-blue)
 
@@ -256,7 +256,7 @@ deliveries, the URL parameters, and how the site is built and published.
 
 Default demo behavior is network disabled, offline mock providers only, local output only, no telemetry, no account, and no API key. Any future real-provider path must require an explicit network opt-in and a preview warning; there is no silent fallback to live providers.
 
-Private Mode is a product mental model, not a zero-trace promise. APL cannot hide account, IP, or network metadata or control provider retention. See [SECURITY.md](SECURITY.md) and [claims and limits](docs/claims-and-limits.md).
+Intent isolation reduces what any single provider receives; it is not a zero-trace promise. A fragment can still reveal intent, and APL does not guarantee that intent cannot be reconstructed. APL cannot hide account, IP, or network metadata or control provider retention. See [SECURITY.md](SECURITY.md) and [claims and limits](docs/claims-and-limits.md).
 
 ## N-way fragmentation (2-5 seats)
 
