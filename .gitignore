@@ -31,3 +31,5 @@ receipt.live.json
 *.local.txt
 *.local.md
 apl-e2e-out/
+# agent hand-off notes and verification logs — never committed
+_handoff/
