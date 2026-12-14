@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.3
+
+Project links: the PyPI page now lists the homepage, repository, issues,
+changelog and documentation, and the README gains a Contact / Feedback
+section. The README tagline now says APL splits sensitive tasks across
+providers "along lines you define". The `apl demo` exposure page is headed
+"INTENT ISOLATION FOR AI — EXPERIMENTAL", and new receipts record the
+installed package version in `provenance.apl_sidecar_version` instead of the
+hard-coded "0.1.0-draft". `receipt_schema_version`, `policy_version` and the
+bundled signed example receipts are unchanged.
+
+apl-verifier unchanged; 0.3.0 remains current.
+
 ## 0.3.2
 
 Playground first screen: a new block at the top of the stage answers, for each
