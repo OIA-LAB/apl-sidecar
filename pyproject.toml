@@ -12,6 +12,13 @@ license = "LicenseRef-FSL-1.1-ALv2"
 license-files = ["LICENSE", "LICENSES/*"]
 dependencies = ["cryptography", "PyYAML", "apl-verifier>=0.3.0,<0.4.0"]
 
+[project.urls]
+Homepage = "https://oia-lab.com"
+Repository = "https://github.com/OIA-LAB/apl-sidecar"
+Issues = "https://github.com/OIA-LAB/apl-sidecar/issues"
+Changelog = "https://github.com/OIA-LAB/apl-sidecar/blob/main/CHANGELOG.md"
+Documentation = "https://github.com/OIA-LAB/apl-sidecar/tree/main/docs"
+
 [project.optional-dependencies]
 dev = ["build", "jsonschema", "pytest", "ruff==0.11.13"]
 

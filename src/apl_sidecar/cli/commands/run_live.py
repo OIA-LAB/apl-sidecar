@@ -234,7 +234,7 @@ def build_receipt_body(paths: dict, inputs: dict, seats: dict, responses: dict,
         "prev_receipt_hash": prev_hash,
         "masking_level": "guided_curated_p0",
         "provenance": {
-            "apl_sidecar_version": "0.1.0-draft",
+            "apl_sidecar_version": c.sidecar_version(),
             "receipt_schema_version": RECEIPT_SCHEMA_VERSION,
             "policy_version": policy["policy_version"],
             "example_id": paths["dir"].name,

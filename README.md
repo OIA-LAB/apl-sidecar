@@ -12,7 +12,7 @@
 
 Every request to an external AI is a disclosure.
 
-APL shows what leaves your machine, splits sensitive tasks across providers, stitches the result locally, and gives you a receipt you can verify offline.
+APL shows what leaves your machine, splits sensitive tasks across providers along lines you define, stitches the result locally, and gives you a receipt you can verify offline.
 
 ```bash
 pip install apl-sidecar
@@ -276,6 +276,12 @@ The Fair Source (FSL-1.1-ALv2) Sidecar demonstrates the runtime mechanism. Enter
 ## Contributing
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md). Useful contributions include provider adapters, fictional scenario packs, verifier conformance vectors, accessibility improvements, and tests that sharpen product boundaries.
+
+## Contact / Feedback
+
+Questions, bug reports, and feedback are welcome through
+[GitHub Issues](https://github.com/OIA-LAB/apl-sidecar/issues).
+For other enquiries, write to [one@oia-lab.com](mailto:one@oia-lab.com).
 
 ## License
 
