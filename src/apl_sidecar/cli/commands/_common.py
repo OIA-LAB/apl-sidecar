@@ -32,6 +32,22 @@ ANSWER_FILES = {"mock_provider_a": "mock_answer_a.txt",
 _CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 
+def sidecar_version() -> str:
+    """Installed apl-sidecar package version, recorded in receipt provenance.
+
+    Falls back to "unknown" when package metadata is unavailable (for example,
+    running from a source tree that was never installed).
+    """
+    try:
+        from importlib.metadata import PackageNotFoundError, version
+    except ImportError:  # pragma: no cover
+        return "unknown"
+    try:
+        return version("apl-sidecar")
+    except PackageNotFoundError:
+        return "unknown"
+
+
 def new_ulid() -> str:
     ts = int(time.time() * 1000) & ((1 << 48) - 1)
     rand = int.from_bytes(os.urandom(10), "big")
